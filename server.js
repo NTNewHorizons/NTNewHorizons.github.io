@@ -169,46 +169,53 @@ app.get('/api/moddex/reviews', async (req, res) => {
 // GITHUB RELEASES PROXY  (server-side to avoid browser rate limits)
 // ──────────────────────────────────────────────────────────
 
-let releasesCache = { data: null, fetchedAt: 0 };
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-app.get('/api/github/releases', async (req, res) => {
-  try {
-    if (releasesCache.data && Date.now() - releasesCache.fetchedAt < CACHE_TTL_MS) {
-      return res.json(releasesCache.data);
+// Builds a cached GitHub releases proxy handler for one repo.
+function githubReleasesProxy(repo) {
+  let cache = { data: null, fetchedAt: 0 };
+
+  return async (req, res) => {
+    try {
+      if (cache.data && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
+        return res.json(cache.data);
+      }
+
+      const headers = {
+        'Accept': 'application/json',
+        'User-Agent': 'NTNewHorizons-website/1.0 (release-proxy)',
+      };
+
+      const token = process.env.GITHUB_API_KEY || process.env.GITHUB_TOKEN || '';
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const url = `https://api.github.com/repos/${repo}/releases?per_page=100`;
+      const response = await fetch(url, { headers });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`GitHub API ${response.status}: ${text.slice(0, 200)}`);
+      }
+
+      const data = await response.json();
+      cache = { data, fetchedAt: Date.now() };
+      res.json(data);
+    } catch (err) {
+      console.error(`GitHub releases proxy error (${repo}):`, err.message);
+
+      // Serve stale cache if available
+      if (cache.data) {
+        console.warn(`Serving stale GitHub releases cache (${repo})`);
+        return res.json(cache.data);
+      }
+
+      res.status(502).json({ error: 'Failed to fetch releases' });
     }
+  };
+}
 
-    const headers = {
-      'Accept': 'application/json',
-      'User-Agent': 'NTNewHorizons-website/1.0 (release-proxy)',
-    };
-
-    const token = process.env.GITHUB_API_KEY || process.env.GITHUB_TOKEN || '';
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const url = 'https://api.github.com/repos/NTNewHorizons/NTNH/releases?per_page=100';
-    const response = await fetch(url, { headers });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`GitHub API ${response.status}: ${text.slice(0, 200)}`);
-    }
-
-    const data = await response.json();
-    releasesCache = { data, fetchedAt: Date.now() };
-    res.json(data);
-  } catch (err) {
-    console.error('GitHub releases proxy error:', err.message);
-
-    // Serve stale cache if available
-    if (releasesCache.data) {
-      console.warn('Serving stale GitHub releases cache');
-      return res.json(releasesCache.data);
-    }
-
-    res.status(502).json({ error: 'Failed to fetch releases' });
-  }
-});
+app.get('/api/github/releases', githubReleasesProxy('NTNewHorizons/NTNH'));
+app.get('/api/github/server-releases', githubReleasesProxy('NTNewHorizons/NTNH-Server'));
 
 // BLOG ROUTES  (must come before express.static)
 // ──────────────────────────────────────────────────────────
@@ -441,6 +448,17 @@ app.get('/.well-known/oauth-protected-resource', (req, res) => {
     scopes_supported: [],
     bearer_methods_supported: ['header']
   });
+});
+
+// The puzzle page lives at /42_4C_?? (linked as /42_4C_%3F%3F), but "?" can't
+// appear in a filename on Windows, so the file is stored as 42_4C_QQ.html.
+app.use((req, res, next) => {
+  let decoded;
+  try { decoded = decodeURIComponent(req.path); } catch { return next(); }
+  if (decoded === '/42_4C_??' || decoded === '/42_4C_??.html') {
+    return res.sendFile(path.join(__dirname, '42_4C_QQ.html'));
+  }
+  next();
 });
 
 // ──────────────────────────────────────────────────────────

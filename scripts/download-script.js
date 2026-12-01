@@ -1,8 +1,17 @@
 // Set footer year
-document.getElementById('currentYear').textContent = new Date().getFullYear();
+const yearEl = document.getElementById('currentYear');
+if (yearEl) yearEl.textContent = new Date().getFullYear();
 
 // Configure marked
 marked.setOptions({ breaks: true, gfm: true, smartypants: true });
+
+const RELEASES_PAGE = 'https://github.com/NTNewHorizons/NTNH/releases';
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
 
 function formatBytes(bytes, decimals = 1) {
   if (!bytes) return '0 B';
@@ -18,116 +27,134 @@ function formatDate(isoStr) {
   });
 }
 
-function buildReleaseCard(release) {
-  const card = document.createElement('article');
-  card.className = 'release-card reveal';
+function newestFirst(releases) {
+  return releases
+    .filter(r => !r.draft)
+    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+}
 
-  const isPreRelease = release.prerelease;
-  const tagHtml = isPreRelease
-    ? '<span class="tag tag-purple">Pre-release</span>'
-    : '<span class="tag tag-green">Stable</span>';
-  const draftHtml = release.draft
-    ? '<span class="tag tag-amber">Draft</span>'
-    : '';
+// Point a card link at a concrete asset and show version + size in its label.
+function wireLink(link, asset, tag) {
+  if (!asset) return;
+  link.href = asset.browser_download_url;
+  link.title = asset.name;
+  const label = link.querySelector('[data-label]');
+  if (!label) return;
+  const java = link.dataset.java ? ` for Java ${link.dataset.java}` : '';
+  const base = `${label.dataset.text || 'Latest'} (${tag})${java}`;
+  label.innerHTML = `${escapeHtml(base)} <span class="dl-link-size">${formatBytes(asset.size)}</span>`;
+}
+
+// ── Latest release → card links ─────────────────────────────
+function applyLatest(latest) {
+  if (!latest) return;
+
+  document.querySelectorAll('[data-asset]').forEach(link => {
+    const key = link.dataset.asset.toLowerCase();
+    const asset = latest.assets?.find(a => a.name.toLowerCase().includes(`-${key}`));
+    wireLink(link, asset, latest.tag_name);
+  });
+
+  document.getElementById('latestVersion').textContent = latest.name || latest.tag_name;
+  document.getElementById('latestDate').textContent = formatDate(latest.published_at);
+  document.getElementById('latestBadge').hidden = false;
+}
+
+async function loadServerRelease() {
+  try {
+    const res = await fetch('/api/github/server-releases');
+    if (!res.ok) throw new Error(`Server releases API error ${res.status}`);
+    const latest = newestFirst(await res.json()).find(r => !r.prerelease);
+    if (!latest) return;
+    const asset = latest.assets?.find(a => /\.zip$/i.test(a.name));
+    document.querySelectorAll('[data-server-asset]').forEach(link => wireLink(link, asset, latest.tag_name));
+  } catch (err) {
+    // Fallback href already points at the server releases page
+    console.error(err);
+  }
+}
+
+// ── Version history ─────────────────────────────────────────
+function buildRelease(release, isLatest) {
+  const el = document.createElement('details');
+  el.className = 'dl-release';
+  el.dataset.prerelease = release.prerelease ? '1' : '0';
+  if (isLatest) el.open = true;
+
+  const tags = [
+    isLatest ? '<span class="dl-pill">Latest</span>' : '',
+    release.prerelease ? '<span class="dl-pill dl-pill-muted">Pre-release</span>' : ''
+  ].join('');
 
   const bodyHtml = release.body
     ? marked.parse(release.body)
-    : '<p style="color:var(--text-muted)">No release notes provided.</p>';
+    : '<p class="dl-muted">No release notes provided.</p>';
 
   const assetsHtml = release.assets?.length
     ? release.assets.map(a => `
-        <a href="${a.browser_download_url}" target="_blank" rel="noopener noreferrer" class="asset-item">
+        <a href="${escapeHtml(a.browser_download_url)}" target="_blank" rel="noopener noreferrer" class="asset-item">
           <i class="fas fa-file-arrow-down"></i>
-          <span class="asset-name" title="${a.name}">${a.name}</span>
+          <span class="asset-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</span>
           <span class="asset-size">${formatBytes(a.size)}</span>
-        </a>
-      `).join('')
-    : '<p style="color:var(--text-muted);font-size:0.82rem">No assets attached.</p>';
+        </a>`).join('')
+    : '<p class="dl-muted">No assets attached.</p>';
 
-  const srcBtns = [
-    release.zipball_url
-      ? `<a href="${release.zipball_url}" target="_blank" rel="noopener noreferrer" class="release-btn release-btn-blue"><i class="fas fa-file-zipper"></i> Zip</a>`
-      : '',
-    release.tarball_url
-      ? `<a href="${release.tarball_url}" target="_blank" rel="noopener noreferrer" class="release-btn release-btn-blue"><i class="fas fa-file-archive"></i> Tar.gz</a>`
-      : ''
-  ].join('');
-
-  card.innerHTML = `
-    <div class="release-header">
-      <span class="release-name">${release.name || release.tag_name}</span>
-      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">${tagHtml}${draftHtml}</div>
-    </div>
-    <p class="release-meta">
-      <i class="fas fa-calendar-alt" style="margin-right:0.4rem;color:var(--orange)"></i>
-      Published ${formatDate(release.published_at)}
-      &nbsp;·&nbsp;
-      <i class="fas fa-tag" style="margin-right:0.4rem;color:var(--orange)"></i>
-      ${release.tag_name}
-    </p>
-    <div class="release-body markdown-body">${bodyHtml}</div>
-    <div class="assets-section" style="margin-bottom:1.25rem;">
-      <h4><i class="fas fa-cube" style="margin-right:0.5rem;color:var(--orange)"></i>Assets</h4>
+  el.innerHTML = `
+    <summary>
+      <i class="fas fa-chevron-right dl-release-chevron" aria-hidden="true"></i>
+      <span class="dl-release-name">${escapeHtml(release.name || release.tag_name)}</span>
+      <span class="dl-release-tags">${tags}</span>
+      <span class="dl-release-date">${formatDate(release.published_at)}</span>
+    </summary>
+    <div class="dl-release-content">
       <div class="assets-grid">${assetsHtml}</div>
-    </div>
-    <div class="release-actions">
-      <a href="${release.html_url}" target="_blank" rel="noopener noreferrer" class="release-btn release-btn-ghost">
+      <div class="release-body markdown-body">${bodyHtml}</div>
+      <a href="${escapeHtml(release.html_url)}" target="_blank" rel="noopener noreferrer" class="release-btn release-btn-ghost">
         <i class="fab fa-github"></i> View on GitHub
       </a>
-      ${srcBtns}
-    </div>
-  `;
+    </div>`;
 
-  return card;
+  return el;
 }
 
-async function fetchReleases() {
+function applyPrereleaseFilter() {
+  const show = document.getElementById('showPrereleases').checked;
+  document.querySelectorAll('.dl-release[data-prerelease="1"]').forEach(el => {
+    el.hidden = !show;
+  });
+}
+
+async function loadReleases() {
   const container = document.getElementById('releasesContainer');
   const loading   = document.getElementById('loadingState');
   const error     = document.getElementById('errorState');
 
   try {
-    loading.style.display = 'block';
-    error.style.display   = 'none';
-
     // Fetch via server-side proxy to avoid GitHub API rate limits
     const res = await fetch('/api/github/releases');
     if (!res.ok) throw new Error(`Releases API error ${res.status}`);
-    const releases = await res.json();
+    const releases = newestFirst(await res.json());
+    const latest = releases.find(r => !r.prerelease);
 
-    // Filter out pre-releases and drafts
-    const stableReleases = releases.filter(r => !r.prerelease && !r.draft);
+    loading.hidden = true;
+    applyLatest(latest);
 
-    // Always sort by published_at descending so the newest release is first,
-    // regardless of the order GitHub returns them
-    stableReleases.sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
-
-    loading.style.display = 'none';
-
-    if (!stableReleases.length) {
-      container.innerHTML = '<p class="state-center" style="display:block"><i class="fas fa-inbox"></i>No stable releases found.</p>';
+    if (!releases.length) {
+      container.innerHTML = `<p class="state-center"><i class="fas fa-inbox"></i>No releases found. Check <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>`;
       return;
     }
 
-    stableReleases.forEach(r => container.appendChild(buildReleaseCard(r)));
-
-    // Trigger reveal animations
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(e => {
-        if (e.isIntersecting) {
-          e.target.classList.add('visible');
-          observer.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.08 });
-
-    document.querySelectorAll('.release-card.reveal').forEach(c => observer.observe(c));
-
+    releases.forEach(r => container.appendChild(buildRelease(r, r === latest)));
+    applyPrereleaseFilter();
   } catch (err) {
     console.error(err);
-    loading.style.display = 'none';
-    error.style.display   = 'block';
+    loading.hidden = true;
+    error.hidden = false;
   }
 }
 
-document.addEventListener('DOMContentLoaded', fetchReleases);
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('showPrereleases').addEventListener('change', applyPrereleaseFilter);
+  loadReleases();
+  loadServerRelease();
+});

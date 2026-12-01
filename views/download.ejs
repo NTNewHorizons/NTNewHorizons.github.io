@@ -4,19 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Downloads - Nuclear Tech: New Horizons</title>
-  <meta name="description" content="Download Nuclear Tech: New Horizons - all official releases, changelogs, and assets.">
+  <meta name="description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
   <link rel="icon" type="image/x-icon" href="resources/favicon.ico">
 
   <!-- Open Graph / Social embed -->
   <meta property="og:site_name" content="Nuclear Tech: New Horizons">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Downloads - Nuclear Tech: New Horizons">
-  <meta property="og:description" content="Download Nuclear Tech: New Horizons - all official releases, changelogs, and assets.">
+  <meta property="og:description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
   <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
   <meta property="og:url" content="https://ntnewhorizons.com/download">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Downloads - Nuclear Tech: New Horizons">
-  <meta name="twitter:description" content="Download Nuclear Tech: New Horizons - all official releases, changelogs, and assets.">
+  <meta name="twitter:description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
   <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
 
   <!-- Font Awesome -->
@@ -38,64 +38,126 @@
     </video>
   </div>
 
-  <!-- Background orbs -->
-
-
   <%- include('partials/header', { currentPage: 'download' }) %>
 
-  <!-- ═══ HERO ═══ -->
-  <main>
-    <div class="dl-hero">
-      <p class="section-label" style="justify-content:center;margin-bottom:0.75rem;">All Releases</p>
-      <h1 class="dl-hero-title">Downloads</h1>
-      <p class="dl-hero-sub">
-        Official releases pulled live from GitHub. Always up to date. Pick a version and get started.
+  <main class="dl-page">
+    <header class="dl-hero">
+      <h1 class="dl-hero-title">Download <span class="dl-hero-accent">Nuclear Tech: New Horizons</span></h1>
+      <p class="dl-hero-sub">Available for many platforms and launchers. Pick your distribution below.</p>
+      <p class="dl-latest" id="latestBadge" hidden>
+        Latest release: <strong id="latestVersion"></strong>, <span id="latestDate"></span>
+        &middot; <a href="#version-history">Changelog</a>
       </p>
-    </div>
+    </header>
 
-    <!-- ═══ PLATFORMS ═══ -->
-    <div class="releases-wrap" style="padding-bottom:1rem;">
-      <div class="dl-platforms">
-        <div class="card dl-card">
-          <div class="dl-card-header"><i class="fas fa-server"></i> Server Download</div>
-          <p class="dl-card-body">Server files are available on our <a href="https://github.com/NTNewHorizons/NTNH-Server/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> page.</p>
-        </div>
+    <!-- ═══ DIRECT DOWNLOADS ═══ -->
+    <section class="dl-section" aria-labelledby="direct-downloads">
+      <h2 id="direct-downloads" class="dl-section-title">Direct Downloads</h2>
+      <div class="dl-grid">
 
-        <div class="card dl-card">
-          <div class="dl-card-header"><i class="fab fa-curseforge"></i> CurseForge</div>
-          <p class="dl-card-body">Available on <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer">CurseForge</a> - search "Nuclear Tech New Horizons" in the CurseForge app or install manually.</p>
-        </div>
+        <article class="dl-card dl-card-highlight">
+          <h3 class="dl-card-title">Prism / MultiMC ZIP</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link dl-link-strong" data-asset="MMC_Prism" data-java="8" href="https://github.com/NTNewHorizons/NTNH/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span data-label>Latest for Java 8</span></a></li>
+            <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-download"></i><span>Latest for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
+            <li><a class="dl-link" href="/guide#install"><i class="fas fa-book-open"></i><span>Installation guide</span></a></li>
+            <li><a class="dl-link" href="#version-history"><i class="fas fa-clock-rotate-left"></i><span>Version history</span></a></li>
+          </ul>
+          <p class="dl-note dl-note-ok"><i class="fas fa-circle-check"></i> Recommended option</p>
+        </article>
 
-        <div class="card dl-card">
-          <div class="dl-card-header"><i class="fas fa-cubes"></i> Technic</div>
-          <p class="dl-card-body">Play on <a href="https://www.technicpack.net/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer">Technic</a> - search "Nuclear Tech New Horizons" in the Technic Launcher.</p>
-        </div>
+        <article class="dl-card dl-card-highlight">
+          <h3 class="dl-card-title">Server ZIP</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link dl-link-strong" data-server-asset data-java="8" href="https://github.com/NTNewHorizons/NTNH-Server/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span data-label>Latest for Java 8</span></a></li>
+            <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-download"></i><span>Latest for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
+            <li><a class="dl-link" href="https://github.com/NTNewHorizons/NTNH-Server/releases" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Server version history</span></a></li>
+          </ul>
+          <p class="dl-note dl-note-ok"><i class="fas fa-circle-check"></i> Recommended option</p>
+        </article>
 
-        <div class="card dl-card">
-          <div class="dl-card-header"><i class="fab fa-modrinth"></i> Modrinth</div>
-          <p class="dl-card-body">Can't find NT:NH in the Modrinth App? It's not listed there yet, but you can still import the Modrinth archive from our <a href="/download">releases</a>.</p>
-        </div>
+        <article class="dl-card">
+          <h3 class="dl-card-title">Native ZIP</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link" data-asset="Native" data-java="8" href="https://github.com/NTNewHorizons/NTNH/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span data-label>Latest for Java 8</span></a></li>
+            <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-download"></i><span>Latest for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
+            <li><a class="dl-link" href="#version-history"><i class="fas fa-clock-rotate-left"></i><span>Version history</span></a></li>
+          </ul>
+          <p class="dl-note dl-note-warn"><i class="fas fa-circle-exclamation"></i> Provided for advanced users.</p>
+        </article>
+
       </div>
-    </div>
+    </section>
 
-    <!-- ═══ RELEASES ═══ -->
-    <div class="releases-wrap">
+    <!-- ═══ LAUNCHER DOWNLOADS ═══ -->
+    <section class="dl-section" aria-labelledby="launcher-downloads">
+      <h2 id="launcher-downloads" class="dl-section-title">Launcher Downloads</h2>
+      <div class="dl-grid">
 
-      <!-- Loading state -->
+        <article class="dl-card">
+          <h3 class="dl-card-title">CurseForge</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link" href="https://www.curseforge.com/download/app" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span>Download launcher</span></a></li>
+            <li><a class="dl-link" href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
+            <li><a class="dl-link" data-asset="CurseForge" data-java="8" href="https://github.com/NTNewHorizons/NTNH/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-zipper"></i><span data-label data-text="Import ZIP">Import ZIP for Java 8</span></a></li>
+            <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-file-zipper"></i><span>Import ZIP for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
+          </ul>
+        </article>
+
+        <article class="dl-card">
+          <h3 class="dl-card-title">Technic Launcher</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link" href="https://www.technicpack.net/download" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span>Download launcher</span></a></li>
+            <li><a class="dl-link" href="https://www.technicpack.net/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
+          </ul>
+        </article>
+
+        <article class="dl-card">
+          <h3 class="dl-card-title">Modrinth</h3>
+          <ul class="dl-links">
+            <li><a class="dl-link dl-link-strong" data-asset="Modrinth" data-java="8" href="https://github.com/NTNewHorizons/NTNH/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span data-label>Latest for Java 8</span></a></li>
+            <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-download"></i><span>Latest for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
+            <li><a class="dl-link" href="https://modrinth.com/app" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Download Modrinth App</span></a></li>
+          </ul>
+          <p class="dl-note dl-note-warn"><i class="fas fa-circle-exclamation"></i> Not listed on Modrinth yet. Import the .mrpack file in the app.</p>
+        </article>
+
+      </div>
+
+      <div class="dl-grid dl-grid-2">
+        <aside class="dl-card dl-aside" aria-labelledby="downloads-help">
+          <h3 id="downloads-help" class="dl-card-title"><i class="fas fa-headset"></i> Need help?</h3>
+          <p>The <a href="/guide">guide</a> covers system requirements, installation for every launcher, and common problems in the <a href="/guide#faq">FAQ</a>.</p>
+          <p>Still stuck? Ask on Discord.</p>
+          <a class="dl-aside-btn dl-aside-btn-discord" href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord"></i> Join Discord</a>
+        </aside>
+
+        <aside class="dl-card dl-aside" aria-labelledby="downloads-servers">
+          <h3 id="downloads-servers" class="dl-card-title"><i class="fas fa-server"></i> Playing multiplayer?</h3>
+          <p>No need to add anything. The official and community servers are already listed in the game's <strong>Multiplayer</strong> screen.</p>
+          <p>Want to host your own? Grab the <a href="#direct-downloads">Server ZIP</a> above.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ═══ VERSION HISTORY ═══ -->
+    <section class="dl-section dl-history" aria-labelledby="version-history">
+      <div class="dl-history-head">
+        <h2 id="version-history" class="dl-section-title">Version History</h2>
+        <label class="dl-toggle"><input type="checkbox" id="showPrereleases"> Show pre-releases</label>
+      </div>
+
       <div id="loadingState" class="state-center">
-        <i class="fas fa-circle-notch spin" style="color:var(--orange)"></i>
-        <p>Fetching releases from GitHub&hellip;</p>
+        <i class="fas fa-circle-notch spin"></i>
+        <p>Loading releases&hellip;</p>
       </div>
 
-      <!-- Error state (hidden by default) -->
-      <div id="errorState" class="state-center" style="display:none;">
-        <i class="fas fa-triangle-exclamation" style="color:var(--crimson)"></i>
-        <p>Failed to load releases.<br>Check the console for details and try again later.</p>
+      <div id="errorState" class="state-center" hidden>
+        <p>Couldn't load releases. See every version on <a href="https://github.com/NTNewHorizons/NTNH/releases" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
       </div>
 
-      <!-- Releases inserted here -->
-      <div id="releasesContainer"></div>
-    </div>
+      <div id="releasesContainer" class="dl-releases"></div>
+    </section>
   </main>
 
   <%- include('partials/footer', { scripts: ['scripts/download-script.js', 'scripts/webmcp.js'] }) %>

@@ -34,9 +34,10 @@ npm test                                # just echoes "Error: no test specified"
 | `/privacy-policy`, `/terms-of-service` | Standalone EJS (no partials) |
 | `/blog/*` | `blog/router.js` - thin assembler mounting `blog/routes/*`. **Raw HTML generation, NOT EJS** |
 | `/api/moddex/reviews` | Proxy → ModDex API (paginates all pages). Requires `MODDEX_API_KEY`. |
+| `/api/github/releases`, `/api/github/server-releases` | Cached (5 min) proxies → GitHub releases of `NTNH` and `NTNH-Server`. Used by the download page. Optional `GITHUB_API_KEY`/`GITHUB_TOKEN`. |
 | `/.well-known/*` | JSON metadata routes in `server.js`. All placeholder/mock - no real OAuth. |
 | `/auth.md` | Static file (agent registration docs on site root). |
-| `/42_4C_??.html` | Standalone static puzzle page (no EJS, no header). |
+| `/42_4C_??` (linked as `/42_4C_%3F%3F`) | Standalone static puzzle page (no EJS, no header). File is `42_4C_QQ.html` (`?` is invalid in Windows filenames); `server.js` maps the URL to it. |
 | `/<file>` | `express.static` fallback (dotfiles excluded). |
 | 404 | `views/404.ejs` |
 
