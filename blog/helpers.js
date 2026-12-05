@@ -5,7 +5,9 @@
 // messages, validation, verification email, nickname cooldown, post sorting.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const dns = require('dns').promises;
+const dns    = require('dns').promises;
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const { readData } = require('./data');
 const { SITE_URL } = require('../lib/site');
 
@@ -104,6 +106,23 @@ function flashSet(req, msg) {
 function flashRedirect(req, res, url, msg) {
   flashSet(req, msg);
   res.redirect(url);
+}
+
+// ── Passwords ────────────────────────────────────────────────────────────────
+
+const BCRYPT_COST = 12;
+// Used when there is no account, so an unknown email takes as long as a wrong
+// password and logins don't reveal which emails exist.
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), BCRYPT_COST);
+
+// True only if there is an account (hash) and the password matches it.
+async function checkPassword(password, hash) {
+  const ok = await bcrypt.compare(String(password || ''), hash || DUMMY_HASH);
+  return ok && !!hash;
+}
+
+function hashPassword(password) {
+  return bcrypt.hash(password, BCRYPT_COST);
 }
 
 // ── Validation ───────────────────────────────────────────────────────────────
@@ -231,6 +250,8 @@ module.exports = {
   flashGet,
   flashSet,
   flashRedirect,
+  checkPassword,
+  hashPassword,
   NICKNAME_RULE,
   MIN_PASSWORD,
   isValidEmail,

@@ -49,16 +49,16 @@
   // ── Cover image preview ───────────────────────────────────────────────────
   var coverInput   = $('imageUrlInput');
   var coverPreview = $('coverPreview');
-  // Only http(s) URLs (relative paths resolve against this site) are
-  // previewed; anything else (javascript:, data:, ...) is ignored.
+  // Same rule as the server (isImageUrl in blog/routes/admin.js): absolute
+  // http(s) URLs, or "/..." paths on this site. Anything else isn't previewed.
   function safeImageUrl(raw) {
-    if (!raw) return '';
-    try {
-      var url = new URL(raw, window.location.origin);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
-    } catch (e) {
-      return '';
+    if (!raw || /\s/.test(raw)) return '';
+    var url;
+    try { url = new URL(raw, window.location.origin); } catch (e) { return ''; }
+    if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') {
+      return url.origin === window.location.origin ? url.href : '';
     }
+    return /^https?:\/\//i.test(raw) ? url.href : '';
   }
 
   function updateCoverPreview() {
@@ -67,6 +67,7 @@
     if (url) coverPreview.src = url; else coverPreview.removeAttribute('src');
   }
   coverInput.addEventListener('input', updateCoverPreview);
+  updateCoverPreview(); // also vets a stored cover URL on page load
 
   // ── Uploads ───────────────────────────────────────────────────────────────
   // Buttons with data-pick="<file input id>" open that file picker.

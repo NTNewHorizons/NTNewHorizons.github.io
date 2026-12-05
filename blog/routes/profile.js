@@ -6,11 +6,10 @@
 // ──────────────────────────────────────────────────────────────────────────────
 
 const express = require('express');
-const bcrypt  = require('bcryptjs');
 
 const { readData, writeData } = require('../data');
 const {
-  escapeHtml, csrfField, field, flashGet, flashRedirect, requireUser,
+  escapeHtml, csrfField, field, checkPassword, hashPassword, flashGet, flashRedirect, requireUser,
   NICKNAME_RULE, MIN_PASSWORD, isValidNickname, isReservedNick, isNicknameTaken,
   NICK_COOLDOWN_DAYS, nickCooldownLeft, commentCountsByUser,
 } = require('../helpers');
@@ -29,6 +28,11 @@ function updateUser(req, change) {
   change(stored);
   writeData('users.json', users);
   return true;
+}
+
+// The account vanished mid-request (deleted by an admin): log out.
+function dropSession(req, res) {
+  req.session.destroy(() => res.redirect('/blog/login'));
 }
 
 // ── Profile page ──────────────────────────────────────────────────────────────
@@ -117,10 +121,11 @@ router.post('/profile/nickname', (req, res) => {
   if (isReservedNick(newNick, readData('admins.json'))) return fail('That nickname is reserved.');
   if (isNicknameTaken(newNick, readData('users.json'), req.user.id)) return fail('That nickname is already taken.');
 
-  updateUser(req, u => {
+  const saved = updateUser(req, u => {
     u.nickname          = newNick;
     u.nicknameChangedAt = new Date().toISOString();
   });
+  if (!saved) return dropSession(req, res);
   flashRedirect(req, res, PROFILE,
     `Nickname changed to "${newNick}". Next change available in ${NICK_COOLDOWN_DAYS} days.`);
 });
@@ -136,10 +141,10 @@ router.post('/profile/password', async (req, res) => {
   if (!current)                   return fail('Current password is required.');
   if (next.length < MIN_PASSWORD) return fail(`New password must be at least ${MIN_PASSWORD} characters.`);
   if (next !== next2)             return fail('New passwords do not match.');
-  if (!(await bcrypt.compare(current, req.user.passwordHash))) return fail('Current password is incorrect.');
+  if (!(await checkPassword(current, req.user.passwordHash))) return fail('Current password is incorrect.');
 
-  const passwordHash = await bcrypt.hash(next, 12);
-  updateUser(req, u => { u.passwordHash = passwordHash; });
+  const passwordHash = await hashPassword(next);
+  if (!updateUser(req, u => { u.passwordHash = passwordHash; })) return dropSession(req, res);
   flashRedirect(req, res, PROFILE, 'Password changed successfully.');
 });
 

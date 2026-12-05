@@ -17,7 +17,7 @@ const DEFAULTS = {
   'admins.json':   [],
   'posts.json':    [],
   'users.json':    [],
-  'comments.json': {}, // { [postSlug]: Comment[] }
+  'comments.json': {}, // { [postId]: Comment[] }
 };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -44,5 +44,26 @@ function readData(file) {
 function writeData(file, data) {
   fs.writeFileSync(path.join(DATA_DIR, file), JSON.stringify(data, null, 2));
 }
+
+// comments.json used to be keyed by post slug, which broke on renames and let
+// a reused slug pick up old comments. It is keyed by post id now; move any
+// slug-keyed thread of an existing post over (keys matching no post are left
+// alone - they are never displayed).
+function migrateCommentKeys() {
+  const posts    = readData('posts.json');
+  const comments = readData('comments.json');
+  const ids      = new Set(posts.map(p => p.id));
+  const idBySlug = new Map(posts.map(p => [p.slug, p.id]));
+  let changed = false;
+  for (const key of Object.keys(comments)) {
+    if (ids.has(key) || !idBySlug.has(key)) continue;
+    const id = idBySlug.get(key);
+    comments[id] = [...(comments[id] || []), ...comments[key]];
+    delete comments[key];
+    changed = true;
+  }
+  if (changed) writeData('comments.json', comments);
+}
+migrateCommentKeys();
 
 module.exports = { readData, writeData };

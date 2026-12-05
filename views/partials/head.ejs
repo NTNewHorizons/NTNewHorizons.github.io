@@ -2,11 +2,10 @@
   Document head shared by every main page.
   Params: title, description, path (for og:url, e.g. '/guide'), styles (page CSS files),
   optional: keywords, author, fonts (extra Google Fonts stylesheet URL).
+  SITE_URL, SITE_NAME and OG_IMAGE come from app.locals (lib/site.js).
 -%>
 <%
-  const siteUrl  = 'https://ntnewhorizons.com';
-  const ogImage  = siteUrl + '/resources/favicon.ico';
-  const pageUrl  = siteUrl + (typeof path !== 'undefined' ? path : '');
+  const pageUrl  = SITE_URL + (typeof path !== 'undefined' ? path : '');
   const pageCss  = typeof styles !== 'undefined' ? styles : [];
 -%>
 <!DOCTYPE html>
@@ -25,16 +24,16 @@
   <link rel="icon" type="image/x-icon" href="/resources/favicon.ico">
 
   <!-- Open Graph / Social embed -->
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
+  <meta property="og:site_name" content="<%= SITE_NAME %>">
   <meta property="og:type" content="website">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
-  <meta property="og:image" content="<%= ogImage %>">
+  <meta property="og:image" content="<%= OG_IMAGE %>">
   <meta property="og:url" content="<%= pageUrl %>">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= description %>">
-  <meta name="twitter:image" content="<%= ogImage %>">
+  <meta name="twitter:image" content="<%= OG_IMAGE %>">
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <% if (typeof fonts !== 'undefined') { -%>

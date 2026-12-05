@@ -25,6 +25,9 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1); // behind nginx: req.ip is the real client address
 app.set('view engine', 'ejs');
 app.set('views', path.join(ROOT, 'views'));
+// Site URL / name / OG image for partials/head.ejs (one source: lib/site.js).
+const { SITE_URL, SITE_NAME, OG_IMAGE } = require('./lib/site');
+Object.assign(app.locals, { SITE_URL, SITE_NAME, OG_IMAGE });
 
 const render404 = (req, res) => res.status(404).render('404', { currentPage: '404' });
 
@@ -117,18 +120,23 @@ app.use((req, res, next) => {
 // the project (source, node_modules, blog-data, config) is never served.
 
 const STATIC_DIRS = ['styles', 'scripts', 'resources'];
-const PUBLIC_ROOT_FILES = [
+const PUBLIC_ROOT_FILES = new Set([
   'robots.txt', 'sitemap.xml', 'splash.txt', 'servers.json',
   'auth.md', 'AGENTS.md', 'README.md',      // agent-facing docs
   'gooners.webm', 'guess_what.jpg',         // easter eggs
-];
+]);
 
 for (const dir of STATIC_DIRS) {
   app.use(`/${dir}`, express.static(path.join(ROOT, dir))); // dotfiles ignored by default
 }
-for (const file of PUBLIC_ROOT_FILES) {
-  app.get(`/${file}`, (req, res) => res.sendFile(path.join(ROOT, file)));
-}
+// Root files: match the decoded path (so /AGENTS%2Emd works too) and send the
+// name taken from the allowlist, relative to ROOT.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const name = (decodedPath(req) || '').slice(1);
+  if (!PUBLIC_ROOT_FILES.has(name)) return next();
+  res.sendFile(name, { root: ROOT });
+});
 app.use(render404);
 
 app.listen(PORT, () => {

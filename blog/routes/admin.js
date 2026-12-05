@@ -8,13 +8,13 @@
 
 const express = require('express');
 const crypto  = require('crypto');
-const bcrypt  = require('bcryptjs');
 
 const { readData, writeData } = require('../data');
 const {
-  escapeHtml, csrfField, field, flashGet, flashSet, flashRedirect,
+  escapeHtml, csrfField, field, flashGet, flashSet, flashRedirect, checkPassword,
   isAdmin, requireAdmin, sortPosts, slugify, uniqueSlug, commentCountsByUser,
 } = require('../helpers');
+const { SITE_URL } = require('../../lib/site');
 const { page, topNav, flashHtml, msgHtml, confirmForm } = require('../render');
 const { handleImageUpload } = require('../uploads');
 
@@ -51,7 +51,7 @@ router.post('/admin/login', async (req, res) => {
   const email    = field(req, 'email').toLowerCase();
   const password = field(req, 'password', { trim: false });
   const admin    = readData('admins.json').find(a => a.email === email);
-  if (!admin || !password || !(await bcrypt.compare(password, admin.passwordHash))) {
+  if (!(await checkPassword(password, admin?.passwordHash))) {
     return res.send(adminLoginPage(res, 'Invalid credentials.'));
   }
   req.session.adminUser = { email: admin.email, displayName: admin.displayName };
@@ -68,19 +68,15 @@ router.post('/admin/upload', handleImageUpload);
 
 // ── Save / delete post ────────────────────────────────────────────────────────
 
-// Cover images: absolute http(s) URLs or site paths ("/resources/...").
-function isImageUrl(url) {
-  return /^https?:\/\/[^\s]+$/i.test(url) || /^\/(?!\/)[^\s]*$/.test(url);
-}
-
-// Comments are stored under the post slug; keep them attached to the post.
-function moveComments(fromSlug, toSlug) {
-  if (fromSlug === toSlug) return;
-  const comments = readData('comments.json');
-  if (!comments[fromSlug]) return;
-  if (toSlug) comments[toSlug] = comments[fromSlug];
-  delete comments[fromSlug];
-  writeData('comments.json', comments);
+// Cover images: absolute http(s) URLs, or paths on this site ("/resources/...").
+// Parsed with URL so malformed hosts are rejected and "/\evil.com"-style
+// paths that a browser would treat as another host fail the origin check.
+function isImageUrl(raw) {
+  if (/\s/.test(raw)) return false;
+  let url;
+  try { url = new URL(raw, SITE_URL); } catch { return false; }
+  if (raw.startsWith('/') && !raw.startsWith('//')) return url.origin === SITE_URL;
+  return /^https?:\/\//i.test(raw) && (url.protocol === 'http:' || url.protocol === 'https:');
 }
 
 router.post('/admin/post', (req, res) => {
@@ -94,7 +90,13 @@ router.post('/admin/post', (req, res) => {
     if (idx !== -1) {
       const [removed] = posts.splice(idx, 1);
       writeData('posts.json', posts);
-      moveComments(removed.slug, null);
+      // Comments are keyed by post id, which is never reused, so a failure
+      // here only leaves an invisible orphan thread.
+      const comments = readData('comments.json');
+      if (comments[removed.id]) {
+        delete comments[removed.id];
+        writeData('comments.json', comments);
+      }
     }
     return res.redirect(ADMIN);
   }
@@ -104,10 +106,16 @@ router.post('/admin/post', (req, res) => {
     return flashRedirect(req, res, id ? `${ADMIN}/edit/${id}` : ADMIN, 'Error: Title is required.');
   }
 
+  const back = id ? `${ADMIN}/edit/${id}` : ADMIN;
+
   const imageUrl = field(req, 'imageUrl');
   if (imageUrl && !isImageUrl(imageUrl)) {
-    return flashRedirect(req, res, id ? `${ADMIN}/edit/${id}` : ADMIN,
-      'Error: Cover image must be an http(s) URL or a path starting with /.');
+    return flashRedirect(req, res, back, 'Error: Cover image must be an http(s) URL or a path starting with /.');
+  }
+
+  const slug = slugify(field(req, 'slug') || title);
+  if (!slug) {
+    return flashRedirect(req, res, back, 'Error: The slug (or the title, if the slug is blank) needs letters or numbers.');
   }
 
   const now      = new Date().toISOString();
@@ -116,7 +124,7 @@ router.post('/admin/post', (req, res) => {
   const existing = idx !== -1 ? posts[idx] : null;
   const fields = {
     title,
-    slug:      uniqueSlug(field(req, 'slug') || slugify(title), posts, id || null),
+    slug:      uniqueSlug(slug, posts, id || null),
     summary:   field(req, 'summary'),
     imageUrl,
     content:   field(req, 'content', { trim: false }),
@@ -127,7 +135,6 @@ router.post('/admin/post', (req, res) => {
   };
 
   if (existing) {
-    moveComments(existing.slug, fields.slug);
     posts[idx] = {
       ...existing,
       ...fields,
@@ -258,6 +265,7 @@ function editorHtml(req, ep) {
   const isNew = !ep.id;
   const today = new Date().toISOString().slice(0, 10);
   const val   = key => escapeHtml(ep[key] || '');
+  const coverOk = !!ep.imageUrl && isImageUrl(ep.imageUrl);
   return `
 <h3>${isNew ? 'New Post' : `Editing: ${val('title')}`}</h3>
 <form method="POST" action="${ADMIN}/post" id="postForm"${isNew ? ' data-new="1"' : ''}>${csrfField(req)}
@@ -288,8 +296,8 @@ function editorHtml(req, ep) {
           <input type="file" id="coverFileInput" accept="image/*" class="hidden-input">
           <span class="upload-status" id="coverStatus"></span>
         </div>
-        <img id="coverPreview" src="${val('imageUrl')}"
-             class="cover-preview${ep.imageUrl ? ' show' : ''}" alt="Cover preview">
+        <img id="coverPreview"${coverOk ? ` src="${val('imageUrl')}"` : ''}
+             class="cover-preview${coverOk ? ' show' : ''}" alt="Cover preview">
       </td>
     </tr>
     <tr>

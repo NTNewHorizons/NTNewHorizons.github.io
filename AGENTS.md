@@ -8,7 +8,7 @@ Node.js/Express 5 + EJS. **No build, lint, typecheck, test, or format tooling.**
 ```sh
 npm start                              # node server.js (port 3000)
 pm2 restart ntnewHorizons              # production restart
-node scripts/add-admin.js              # interactive; password visible; applies immediately (no restart)
+node scripts/add-admin.js              # interactive; password visible; new logins use it at once, restart to end existing admin sessions
 node scripts/add-dns-aid.js            # prints DNS-AID SVCB/HTTPS records for zone publish
 npm test                               # just echoes "Error: no test specified" - no real tests
 ```
@@ -24,7 +24,7 @@ npm test                               # just echoes "Error: no test specified" 
 | `lib/site.js` | Shared constants (`SITE_URL`, Discord/GitHub links, OG image). |
 | `views/*.ejs` | Every page uses `partials/head.ejs` (meta/OG/CSS; params `title`, `description`, `path`, `styles`, optional `keywords`/`author`/`fonts`) + `partials/header.ejs` + `partials/footer.ejs` (`scripts` param = page scripts, loaded after `site.js` and `webmcp.js`). |
 | `styles/` | `shared-styles.css` global (incl. utility classes such as `.text-orange`, `.justify-center`, `.section-compact` at the end); `{page}-styles.css` per page; `blog-styles.css` for `/blog`. |
-| `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, smooth scroll honouring `<body data-scroll-offset>`, dismissible banners). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
+| `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, dismissible banners; in-page links scroll natively via CSS `scroll-behavior`/`scroll-margin-top`). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
 | `resources/` | Gitignored (but favicon, screenshots, background videos are tracked). Blog uploads go to `resources/blog-uploads/`. `hero-title.png` / `blackhole_poster.jpg` exist only on the server. |
 | `blog-data/` | JSON flat files, all gitignored; blocked from static access. |
 
@@ -72,7 +72,7 @@ No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict
 
 Other notes:
 - **Session** - shares `express-session` with main Express app.
-- **Storage** - JSON flat files in `blog-data/` (`posts.json`, `admins.json`, `users.json`, `comments.json`), all gitignored. Comments are keyed by post **slug**; the admin save/delete code moves or drops them when a slug changes or a post is deleted.
+- **Storage** - JSON flat files in `blog-data/` (`posts.json`, `admins.json`, `users.json`, `comments.json`), all gitignored. Comments are keyed by **post id** (`{ [postId]: Comment[] }`), so renaming a slug never touches them; `blog/data.js` migrates old slug-keyed threads at startup. Deleting a post deletes its thread.
 - Flash messages are plain text (escaped); an `Error`/`Info` prefix picks the colour.
 - Blog posts are Markdown, rendered via `marked`. Cover image URLs must be http(s) or a `/` path (checked on save and in the editor preview).
 - Auth: email + bcryptjs. Admin panel at `/blog/admin`. Email verification via Resend (optional; without Resend, accounts are stored unverified and an admin must set `verified: true` in `users.json` - there is no UI for it; the admin users tab marks unverified accounts).

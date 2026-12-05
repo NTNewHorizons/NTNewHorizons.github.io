@@ -21,19 +21,8 @@
     revealEls.forEach(function (el) { revealObs.observe(el); });
   }
 
-  // ── Smooth scroll for in-page links. <body data-scroll-offset="96"> keeps
-  // the target clear of the fixed nav bar. ──
-  var offset = parseInt(document.body.dataset.scrollOffset || '0', 10);
-  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      var href = a.getAttribute('href');
-      var target = href.length > 1 && document.querySelector(href);
-      if (!target) return;
-      e.preventDefault();
-      var top = target.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top: top, behavior: 'smooth' });
-    });
-  });
+  // In-page links scroll natively (html { scroll-behavior: smooth } plus
+  // scroll-margin-top in CSS), so the URL and history update as usual.
 
   // ── Dismissible banners (state kept in localStorage) ──
   function dismissible(el, storageKey, closeBtn) {

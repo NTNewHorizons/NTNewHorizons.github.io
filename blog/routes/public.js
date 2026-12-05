@@ -55,7 +55,7 @@ router.get('/', (req, res) => {
   const comments = readData('comments.json');
 
   const panels = posts.length
-    ? posts.map(p => postPanel(p, (comments[p.slug] || []).length)).join('\n')
+    ? posts.map(p => postPanel(p, (comments[p.id] || []).length)).join('\n')
     : '<p class="index-empty">No posts yet - check back soon.</p>';
 
   res.send(page('NT:NH Dev Blog', `
@@ -118,7 +118,7 @@ router.get('/post/:slug', (req, res) => {
   if (!post) return res.status(404).send(notFoundPage(req, 'Post not found.'));
 
   const commenter = currentCommenter(req);
-  const comments  = readData('comments.json')[post.slug] || [];
+  const comments  = readData('comments.json')[post.id] || [];
   const commentsHtml = comments.length
     ? comments.map(c => commentHtml(req, post, c, commenter)).join('\n')
     : '<p class="empty-note">No comments yet. Be the first!</p>';
@@ -150,7 +150,8 @@ router.post('/post/:slug/comment', (req, res) => {
 
   const commenter = currentCommenter(req);
   if (!commenter) return flashRedirect(req, res, back, 'Error: You must be logged in to post a comment.');
-  if (!findPublishedPost(slug)) return res.status(404).send(notFoundPage(req, 'Post not found.'));
+  const post = findPublishedPost(slug);
+  if (!post) return res.status(404).send(notFoundPage(req, 'Post not found.'));
 
   const content = field(req, 'content');
   if (!content || content.length > MAX_COMMENT) {
@@ -158,7 +159,7 @@ router.post('/post/:slug/comment', (req, res) => {
   }
 
   const all = readData('comments.json');
-  (all[slug] ||= []).push({
+  (all[post.id] ||= []).push({
     id:       crypto.randomBytes(8).toString('hex'),
     userId:   commenter.id,
     nickname: commenter.nickname,
@@ -179,8 +180,11 @@ router.post('/post/:slug/comment/:commentId/delete', (req, res) => {
   const commenter = currentCommenter(req);
   if (!commenter) return flashRedirect(req, res, back, 'Error: Not authorised.');
 
+  const post = findPublishedPost(slug);
+  if (!post) return res.redirect(back);
+
   const all     = readData('comments.json');
-  const list    = all[slug] || [];
+  const list    = all[post.id] || [];
   const comment = list.find(c => c.id === commentId);
   if (!comment) return res.redirect(back);
 
@@ -188,7 +192,7 @@ router.post('/post/:slug/comment/:commentId/delete', (req, res) => {
     return flashRedirect(req, res, back, 'Error: Not authorised to delete this comment.');
   }
 
-  all[slug] = list.filter(c => c.id !== commentId);
+  all[post.id] = list.filter(c => c.id !== commentId);
   writeData('comments.json', all);
   flashRedirect(req, res, back, 'Comment deleted.');
 });

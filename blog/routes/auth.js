@@ -7,11 +7,10 @@
 
 const express = require('express');
 const crypto  = require('crypto');
-const bcrypt  = require('bcryptjs');
 
 const { readData, writeData } = require('../data');
 const {
-  csrfField, field, flashGet, flashSet, flashRedirect, isUser, isAdmin,
+  csrfField, field, checkPassword, hashPassword, flashGet, flashSet, flashRedirect, isUser, isAdmin,
   NICKNAME_RULE, MIN_PASSWORD, isValidEmail, hasEmailDomain, isValidNickname,
   isReservedNick, isNicknameTaken,
   emailConfigured, verificationExpiry, sendVerificationEmail,
@@ -19,11 +18,6 @@ const {
 const { authPage, flashHtml, msgHtml } = require('../render');
 
 const router = express.Router();
-
-const BCRYPT_COST = 12;
-// Compared against when the email is unknown, so a miss costs as much time
-// as a wrong password and doesn't reveal which emails are registered.
-const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), BCRYPT_COST);
 
 const newToken = () => crypto.randomBytes(32).toString('hex');
 
@@ -102,7 +96,7 @@ router.post('/register', redirectIfLoggedIn, async (req, res) => {
     id:                         crypto.randomBytes(12).toString('hex'),
     email:                      form.email,
     nickname:                   form.nickname,
-    passwordHash:               await bcrypt.hash(form.password, BCRYPT_COST),
+    passwordHash:               await hashPassword(form.password),
     verified:                   false,
     verificationToken,
     verificationTokenExpiresAt: verificationExpiry(),
@@ -156,8 +150,7 @@ router.post('/login', redirectIfLoggedIn, async (req, res) => {
   const admin = user ? null : readData('admins.json').find(a => a.email === email);
   const account = user || admin;
 
-  const valid = await bcrypt.compare(password, account ? account.passwordHash : DUMMY_HASH);
-  if (!account || !valid) return flashRedirect(req, res, '/blog/login', FAIL);
+  if (!(await checkPassword(password, account?.passwordHash))) return flashRedirect(req, res, '/blog/login', FAIL);
 
   if (admin) {
     req.session.adminUser = { email: admin.email, displayName: admin.displayName };
