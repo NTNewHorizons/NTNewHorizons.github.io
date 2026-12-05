@@ -1,5 +1,3 @@
-document.getElementById('currentYear').textContent = new Date().getFullYear();
-
 const heroLogo = document.querySelector('.hero-logo');
 if (heroLogo) {
   const fallbackHeroLogo = () => {
@@ -513,9 +511,8 @@ if (subtitleEl) subtitleEl.textContent = subtitleEl.dataset.text;
   fetch('/api/moddex/reviews')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(data => {
-      const reviews = (data.data || [])
-        .filter(r => r.rating >= 3.5 && r.content)
-        .sort((a, b) => b.rating - a.rating);
+      // The server proxy already drops low-rated / empty reviews.
+      const reviews = (data.data || []).sort((a, b) => b.rating - a.rating);
       render(reviews);
     })
     .catch(err => {

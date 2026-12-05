@@ -8,6 +8,7 @@
  * Admins log in with their email address, just like regular users,
  * but are checked against blog-data/admins.json instead of users.json.
  * Passwords are stored as bcrypt hashes (cost factor 12).
+ * Takes effect immediately: the server reads admins.json on every login.
  */
 
 'use strict';
@@ -79,7 +80,6 @@ async function main() {
   fs.writeFileSync(DATA_FILE, JSON.stringify(admins, null, 2));
   console.log(`Saved to ${DATA_FILE}`);
   console.log('\nAdmins can now log in via /blog/login or /blog/admin using their email.\n');
-  console.log('Restart the server if it is running.\n');
 
   rl.close();
 }

@@ -1,4 +1,5 @@
-document.getElementById('currentYear').textContent = new Date().getFullYear();
+const yearEl = document.getElementById('currentYear');
+if (yearEl) yearEl.textContent = new Date().getFullYear();
 
 (function () {
   const banner = document.getElementById('jokeBanner');

@@ -1,7 +1,3 @@
-// Set footer year
-const yearEl = document.getElementById('currentYear');
-if (yearEl) yearEl.textContent = new Date().getFullYear();
-
 // Configure marked
 marked.setOptions({ breaks: true, gfm: true, smartypants: true });
 

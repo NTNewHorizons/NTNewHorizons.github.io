@@ -1,6 +1,3 @@
-// Set footer year
-document.getElementById('currentYear').textContent = new Date().getFullYear();
-
 // ─── Scroll reveal ───
 const revealObs = new IntersectionObserver(
   entries => {
