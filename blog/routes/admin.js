@@ -349,7 +349,7 @@ function dashboardPage(req, { tab, editPost = null }) {
 ${topNav(req)}
 <div class="admin-wrap">
   <h2>Blog Admin Panel</h2>
-  <p class="admin-meta">
+  <div class="admin-meta">
     Logged in as <b class="ok-text">${escapeHtml(admin.displayName)}</b>
     &nbsp;-&nbsp;
     <form method="POST" action="${ADMIN}/logout" class="inline-form">${csrfField(req)}
@@ -357,7 +357,7 @@ ${topNav(req)}
     </form>
     &nbsp;-&nbsp;
     <a href="/blog">View blog</a>
-  </p>
+  </div>
 
   ${flashHtml(flashGet(req))}
 
