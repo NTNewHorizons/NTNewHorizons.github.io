@@ -49,8 +49,20 @@
   // ── Cover image preview ───────────────────────────────────────────────────
   var coverInput   = $('imageUrlInput');
   var coverPreview = $('coverPreview');
+  // Only http(s) URLs (relative paths resolve against this site) are
+  // previewed; anything else (javascript:, data:, ...) is ignored.
+  function safeImageUrl(raw) {
+    if (!raw) return '';
+    try {
+      var url = new URL(raw, window.location.origin);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function updateCoverPreview() {
-    var url = coverInput.value.trim();
+    var url = safeImageUrl(coverInput.value.trim());
     coverPreview.classList.toggle('show', !!url);
     if (url) coverPreview.src = url; else coverPreview.removeAttribute('src');
   }

@@ -68,6 +68,11 @@ router.post('/admin/upload', handleImageUpload);
 
 // ── Save / delete post ────────────────────────────────────────────────────────
 
+// Cover images: absolute http(s) URLs or site paths ("/resources/...").
+function isImageUrl(url) {
+  return /^https?:\/\/[^\s]+$/i.test(url) || /^\/(?!\/)[^\s]*$/.test(url);
+}
+
 // Comments are stored under the post slug; keep them attached to the post.
 function moveComments(fromSlug, toSlug) {
   if (fromSlug === toSlug) return;
@@ -99,6 +104,12 @@ router.post('/admin/post', (req, res) => {
     return flashRedirect(req, res, id ? `${ADMIN}/edit/${id}` : ADMIN, 'Error: Title is required.');
   }
 
+  const imageUrl = field(req, 'imageUrl');
+  if (imageUrl && !isImageUrl(imageUrl)) {
+    return flashRedirect(req, res, id ? `${ADMIN}/edit/${id}` : ADMIN,
+      'Error: Cover image must be an http(s) URL or a path starting with /.');
+  }
+
   const now      = new Date().toISOString();
   const admin    = req.session.adminUser;
   const pinned   = field(req, 'pinned') === 'on';
@@ -107,7 +118,7 @@ router.post('/admin/post', (req, res) => {
     title,
     slug:      uniqueSlug(field(req, 'slug') || slugify(title), posts, id || null),
     summary:   field(req, 'summary'),
-    imageUrl:  field(req, 'imageUrl'),
+    imageUrl,
     content:   field(req, 'content', { trim: false }),
     published: field(req, 'published') === 'on',
     pinned,

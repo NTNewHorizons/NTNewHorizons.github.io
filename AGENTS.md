@@ -17,7 +17,7 @@ npm test                               # just echoes "Error: no test specified" 
 
 | Layer | Notes |
 |---|---|
-| `server.js` | Wiring only (~140 lines): session, rate limits, agent middleware, blocked paths, then `/api`, `/blog`, EJS pages, `/.well-known`, puzzle page, `express.static` (project root, dotfiles ignored, `.html` optional), 404. `trust proxy` for nginx. |
+| `server.js` | Wiring only (~140 lines): session, rate limits, agent middleware, then `/api`, `/blog`, EJS pages, `/.well-known`, puzzle page, allowlisted static files, 404. `trust proxy` for nginx. |
 | `routes/api.js` | `/api/*` proxies (ModDex reviews, GitHub releases). |
 | `routes/well-known.js` | `/.well-known/*` JSON metadata. |
 | `lib/agents.js` | Link-header and Markdown-for-Agents middleware. |
@@ -41,7 +41,7 @@ No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict
 | `/.well-known/*` | `routes/well-known.js`. All placeholder/mock - no real OAuth. |
 | `/auth.md` | Static file (agent registration docs on site root). |
 | `/42_4C_??` (linked as `/42_4C_%3F%3F`) | Standalone static puzzle page (no EJS, no header). File is `42_4C_QQ.html` (`?` is invalid in Windows filenames); `server.js` maps the URL to it. |
-| `/<file>` | `express.static` fallback (dotfiles excluded). |
+| `/styles/*`, `/scripts/*`, `/resources/*`, allowlisted root files | Static (see Security). |
 | 404 | `views/404.ejs` |
 
 ## Environment Variables
@@ -74,14 +74,14 @@ Other notes:
 - **Session** - shares `express-session` with main Express app.
 - **Storage** - JSON flat files in `blog-data/` (`posts.json`, `admins.json`, `users.json`, `comments.json`), all gitignored. Comments are keyed by post **slug**; the admin save/delete code moves or drops them when a slug changes or a post is deleted.
 - Flash messages are plain text (escaped); an `Error`/`Info` prefix picks the colour.
-- Blog posts are Markdown, rendered via `marked`.
+- Blog posts are Markdown, rendered via `marked`. Cover image URLs must be http(s) or a `/` path (checked on save and in the editor preview).
 - Auth: email + bcryptjs. Admin panel at `/blog/admin`. Email verification via Resend (optional; without Resend, accounts are stored unverified and an admin must set `verified: true` in `users.json` - there is no UI for it; the admin users tab marks unverified accounts).
 
 ## Security hardening
 
 - **nginx** (`/etc/nginx/sites-enabled/ntnewhorizons`) adds: CSP (default-src 'self'; allows cdn.jsdelivr.net scripts, cdnjs/fonts.googleapis styles, fonts.gstatic, YouTube embeds), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS (max-age=31536000, no includeSubDomains), `Referrer-Policy: strict-origin-when-cross-origin`. The home page also loads `https://www.youtube.com/iframe_api`; if the CSP doesn't allow it, the YouTube backgrounds fall back to the black-hole video and the trailer plays at default volume.
 - **NODE_ENV=production** in `ecosystem.config.js` + `deploy.sh` (`NODE_ENV=production pm2 restart ... --update-env`) — flips session cookie to `secure`, disables Express dev stack traces.
-- `server.js` returns 404 for source folders (`blog-data`, `node_modules`, `views`, `lib`, `routes`) and root files `server.js`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `deploy.sh`, `TODO.md`. `auth.md`, `AGENTS.md`, `README.md` stay public (agent-facing). `/blog/*` never reaches the static server.
+- Static files are an **allowlist** in `server.js`: the `styles/`, `scripts/`, `resources/` folders plus `PUBLIC_ROOT_FILES` (robots.txt, sitemap.xml, splash.txt, servers.json, auth.md, AGENTS.md, README.md and the two easter eggs). Nothing else in the project root is served. **A new public root file must be added to `PUBLIC_ROOT_FILES`.**
 - Blog uploads: **SVG is rejected** (stored-XSS vector), and file content is validated against magic bytes (`isRealImage` in `blog/uploads.js`).
 - Login compares against a real dummy bcrypt hash when the email is unknown (equal timing).
 - **CSRF**: `lusca.csrf()` mounted on `/blog` only (session-stored secret; main pages set no cookie). Every blog POST form includes `${csrfField(req)}` (or uses `confirmForm`, which does); admin image uploads send the token in the `x-csrf-token` header (multipart is parsed after the check). New POST forms **must** include `csrfField`.

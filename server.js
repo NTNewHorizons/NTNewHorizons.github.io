@@ -2,8 +2,8 @@
 
 // ──────────────────────────────────────────────────────────────────────────────
 // NT:NH website. Middleware and routes, in the order they run:
-//   security + session + rate limit → agent discovery → blocked paths →
-//   /api → /blog → EJS pages → /.well-known → puzzle page → static → 404
+//   security + session + rate limit → agent discovery → /api → /blog →
+//   EJS pages → /.well-known → puzzle page → allowlisted static files → 404
 // ──────────────────────────────────────────────────────────────────────────────
 
 require('dotenv').config();
@@ -57,30 +57,10 @@ app.use(rateLimit({
 app.use(linkHeaders);
 app.use(markdownForAgents);
 
-// ── Paths that must never be served from the project root ───────────────────
-// Kept public on purpose: auth.md, AGENTS.md, README.md (agent-facing docs),
-// sitemap.xml, robots.txt, servers.json, splash.txt, static media.
-
-// /blog/* never reaches the static server (the blog router has its own 404),
-// so the blog/ source folder needs no entry here.
-const BLOCKED_DIRS  = new Set(['blog-data', 'node_modules', 'views', 'lib', 'routes']);
-const BLOCKED_FILES = new Set([
-  'server.js', 'package.json', 'package-lock.json',
-  'ecosystem.config.js', 'deploy.sh', 'TODO.md',
-]);
-
 // Decoded request path, or null if it isn't valid percent-encoding.
 function decodedPath(req) {
   try { return decodeURIComponent(req.path); } catch { return null; }
 }
-
-app.use((req, res, next) => {
-  const p = decodedPath(req);
-  if (p === null) return render404(req, res);
-  const firstSegment = p.split('/').filter(Boolean)[0];
-  if (BLOCKED_DIRS.has(firstSegment) || BLOCKED_FILES.has(path.basename(p))) return render404(req, res);
-  next();
-});
 
 // ── API proxies ──────────────────────────────────────────────────────────────
 
@@ -133,8 +113,22 @@ app.use((req, res, next) => {
 });
 
 // ── Static files + 404 ───────────────────────────────────────────────────────
+// Allowlist: only these folders and root files are public. Everything else in
+// the project (source, node_modules, blog-data, config) is never served.
 
-app.use(express.static(ROOT, { extensions: ['html'] })); // dotfiles are ignored by default
+const STATIC_DIRS = ['styles', 'scripts', 'resources'];
+const PUBLIC_ROOT_FILES = [
+  'robots.txt', 'sitemap.xml', 'splash.txt', 'servers.json',
+  'auth.md', 'AGENTS.md', 'README.md',      // agent-facing docs
+  'gooners.webm', 'guess_what.jpg',         // easter eggs
+];
+
+for (const dir of STATIC_DIRS) {
+  app.use(`/${dir}`, express.static(path.join(ROOT, dir))); // dotfiles ignored by default
+}
+for (const file of PUBLIC_ROOT_FILES) {
+  app.get(`/${file}`, (req, res) => res.sendFile(path.join(ROOT, file)));
+}
 app.use(render404);
 
 app.listen(PORT, () => {
