@@ -12,7 +12,7 @@ const router = express.Router();
 
 const { readData, writeData } = require('../data');
 const {
-  escapeHtml, flashGet, flashSet, isUser, isAdmin,
+  escapeHtml, csrfField, flashGet, flashSet, isUser, isAdmin,
   isValidEmail, hasEmailDomain, isValidNickname, isReservedNick,
   RESEND_API_KEY, VERIFICATION_EXPIRY_HOURS, sendVerificationEmail,
 } = require('../helpers');
@@ -28,7 +28,7 @@ ${topNav(req)}
 <div class="auth-wrap">
   <h2>Create Account</h2>
   ${flashHtml(flash)}
-  <form method="POST" action="/blog/register" autocomplete="on">
+  <form method="POST" action="/blog/register" autocomplete="on">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="r-email">Email address</label>
       <input class="auth-input" id="r-email" type="email" name="email"
@@ -144,7 +144,7 @@ ${topNav(req)}
 <div class="auth-wrap">
   <h2>Login</h2>
   ${flashHtml(flash)}
-  <form method="POST" action="/blog/login" autocomplete="on">
+  <form method="POST" action="/blog/login" autocomplete="on">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="l-email">Email address</label>
       <input class="auth-input" id="l-email" type="email" name="email"
@@ -306,7 +306,7 @@ ${topNav(req)}
 <div class="auth-wrap">
   <h2>Resend verification email</h2>
   ${flashHtml(flash)}
-  <form method="POST" action="/blog/resend-verification">
+  <form method="POST" action="/blog/resend-verification">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="rv-email">Your email address</label>
       <input class="auth-input" id="rv-email" type="email" name="email" required placeholder="you@example.com" />

@@ -7,15 +7,16 @@
 
 const express = require('express');
 const fs      = require('fs');
+const path    = require('path');
 const crypto  = require('crypto');
 const bcrypt  = require('bcryptjs');
 
 const router = express.Router();
 
 const { readData, writeData } = require('../data');
-const { escapeHtml, flashGet, flashSet, isAdmin, sortPosts, slugify, uniqueSlug } = require('../helpers');
+const { escapeHtml, csrfField, flashGet, flashSet, isAdmin, sortPosts, slugify, uniqueSlug } = require('../helpers');
 const { page, topNav, flashHtml } = require('../render');
-const { upload } = require('../uploads');
+const { upload, UPLOAD_DIR } = require('../uploads');
 
 // ── Pages ─────────────────────────────────────────────────────────────────────
 
@@ -60,7 +61,13 @@ router.post('/admin/logout', (req, res) => {
 // disguised files (e.g. HTML/JS inside a .png) that slip past the extension filter.
 function isRealImage(filepath) {
   let b;
-  try { b = fs.readFileSync(filepath).subarray(0, 12); } catch { return false; }
+  try {
+    const fd = fs.openSync(filepath, 'r');
+    try {
+      b = Buffer.alloc(12);
+      fs.readSync(fd, b, 0, 12, 0);
+    } finally { fs.closeSync(fd); }
+  } catch { return false; }
   if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return true;                          // jpeg
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return true;          // png
   if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return true;          // gif
@@ -79,11 +86,18 @@ router.post('/admin/upload', (req, res) => {
   upload.single('image')(req, res, (err) => {
     if (err) return res.status(400).json({ error: err.message || 'Upload failed' });
     if (!req.file) return res.status(400).json({ error: 'No valid image file received (jpg/png/gif/webp, max 8 MB)' });
-    if (!isRealImage(req.file.path)) {
-      fs.unlink(req.file.path, () => {}); // reject disguised files
+    // Rebuild the path from our own upload dir + the server-generated name
+    // (never trust req.file.path), and make sure it stays inside UPLOAD_DIR.
+    const filename = path.basename(String(req.file.filename || ''));
+    const filepath = path.resolve(UPLOAD_DIR, filename);
+    if (!filename || !filepath.startsWith(path.resolve(UPLOAD_DIR) + path.sep)) {
+      return res.status(400).json({ error: 'Invalid upload' });
+    }
+    if (!isRealImage(filepath)) {
+      fs.unlink(filepath, () => {}); // reject disguised files
       return res.status(400).json({ error: 'File content does not match an image type' });
     }
-    res.json({ url: '/resources/blog-uploads/' + req.file.filename });
+    res.json({ url: '/resources/blog-uploads/' + filename });
   });
 });
 
@@ -184,7 +198,7 @@ function renderAdminLogin(res, error = '') {
 <div class="login-box">
   <h2 style="margin-bottom:16px;font-variant:small-caps;">Admin Login</h2>
   ${error ? `<div class="msg error">${escapeHtml(error)}</div>` : ''}
-  <form method="POST" action="/blog/admin/login">
+  <form method="POST" action="/blog/admin/login">${csrfField(res)}
     <p>Email:<br>
     <input class="admin-input" style="width:100%;margin-top:4px;" type="email"
            name="email" autocomplete="email" required placeholder="admin@example.com" /></p>
@@ -221,7 +235,7 @@ function renderAdminDashboard(req, res, editPost, activeTab) {
     <a href="/blog/admin/edit/${escapeHtml(p.id)}" class="admin-btn small">[Edit]</a>
     &nbsp;
     <form method="POST" action="/blog/admin/post" style="display:inline;"
-          onsubmit="return confirm('Delete this post?')">
+          onsubmit="return confirm('Delete this post?')">${csrfField(req)}
       <input type="hidden" name="id" value="${escapeHtml(p.id)}" />
       <input type="hidden" name="action" value="delete" />
       <button type="submit" class="admin-btn small danger">[Delete]</button>
@@ -245,7 +259,7 @@ function renderAdminDashboard(req, res, editPost, activeTab) {
   <td>${count}</td>
   <td>
     <form method="POST" action="/blog/admin/users/delete" style="display:inline;"
-          onsubmit="return confirm('Delete user &quot;${escapeHtml(u.nickname).replace(/\\/g, "\\\\").replace(/'/g, "\\'")} &quot;?')">
+          onsubmit="return confirm('Delete user &quot;${escapeHtml(u.nickname).replace(/\\/g, "\\\\").replace(/'/g, "\\'")} &quot;?')">${csrfField(req)}
       <input type="hidden" name="userId" value="${escapeHtml(u.id)}" />
       <button type="submit" class="admin-btn small danger">[Delete]</button>
     </form>
@@ -261,7 +275,7 @@ function renderAdminDashboard(req, res, editPost, activeTab) {
 
   const editor = `
 <h3 style="margin-top:0;">${isNew ? 'New Post' : `Editing: ${escapeHtml(ep.title || '')}`}</h3>
-<form method="POST" action="/blog/admin/post" id="postForm">
+<form method="POST" action="/blog/admin/post" id="postForm">${csrfField(req)}
   ${ep.id ? `<input type="hidden" name="id" value="${escapeHtml(ep.id)}" />` : ''}
   <table>
     <tr>
@@ -429,6 +443,13 @@ function updateCoverPreview(url) {
   }
 }
 
+// CSRF token for fetch() uploads (multipart bodies are parsed after the CSRF
+// check, so the token goes in the x-csrf-token header).
+function csrfToken() {
+  var el = document.querySelector('#postForm input[name="_csrf"]');
+  return el ? el.value : '';
+}
+
 // ── Cover upload ──
 var coverFileInput = document.getElementById('coverFileInput');
 if (coverFileInput) {
@@ -442,7 +463,7 @@ if (coverFileInput) {
     var fd = new FormData();
     fd.append('image', this.files[0]);
     try {
-      var res  = await fetch('/blog/admin/upload', { method: 'POST', body: fd });
+      var res  = await fetch('/blog/admin/upload', { method: 'POST', body: fd, headers: { 'x-csrf-token': csrfToken() } });
       var data = await res.json();
       if (data.url) {
         document.getElementById('imageUrlInput').value = data.url;
@@ -472,7 +493,7 @@ if (mdImgInput) {
     var fd = new FormData();
     fd.append('image', this.files[0]);
     try {
-      var res  = await fetch('/blog/admin/upload', { method: 'POST', body: fd });
+      var res  = await fetch('/blog/admin/upload', { method: 'POST', body: fd, headers: { 'x-csrf-token': csrfToken() } });
       var data = await res.json();
       if (data.url) {
         mdInsert('\\n![image](' + data.url + ')\\n', 0);
@@ -571,7 +592,7 @@ ${topNav(req)}
   <p style="font-size:13px;color:#aaa;margin-bottom:16px;">
     Logged in as <b style="color:#4F4;">${escapeHtml(admin.displayName)}</b>
     &nbsp;-&nbsp;
-    <form method="POST" action="/blog/admin/logout" style="display:inline;">
+    <form method="POST" action="/blog/admin/logout" style="display:inline;">${csrfField(req)}
       <button type="submit" class="admin-btn small danger">[Logout]</button>
     </form>
     &nbsp;-&nbsp;

@@ -11,7 +11,7 @@ const router = express.Router();
 
 const { readData, writeData }  = require('../data');
 const { marked }               = require('../markdown');
-const { escapeHtml, sortPosts, flashGet, flashSet, isUser, isAdmin, getCurrentUser } = require('../helpers');
+const { escapeHtml, csrfField, sortPosts, flashGet, flashSet, isUser, isAdmin, getCurrentUser } = require('../helpers');
 const { page, topNav, blogImageEl, flashHtml } = require('../render');
 
 // ── Blog index ────────────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ ${topNav(req)}
         const delBtn = canDel
           ? `<form method="POST"
                action="/blog/post/${escapeHtml(post.slug)}/comment/${escapeHtml(c.id)}/delete"
-               style="display:inline;" onsubmit="return confirm('Delete this comment?')">
+               style="display:inline;" onsubmit="return confirm('Delete this comment?')">${csrfField(req)}
                <button class="comment-del" type="submit">[delete]</button>
              </form>`
           : '';
@@ -97,7 +97,7 @@ ${topNav(req)}
         return `<div class="comment-form" style="margin-top:20px;">
          <hr>
          <p>Commenting as ${commentActorLabel}</p>
-         <form method="POST" action="/blog/post/${escapeHtml(post.slug)}/comment">
+         <form method="POST" action="/blog/post/${escapeHtml(post.slug)}/comment">${csrfField(req)}
            <textarea name="content" rows="5" maxlength="2000"
              placeholder="Write a comment... (max 2000 characters)"></textarea>
            <button type="submit">Post Comment</button>

@@ -11,7 +11,7 @@ const router = express.Router();
 
 const { readData, writeData } = require('../data');
 const {
-  escapeHtml, flashGet, flashSet, isUser, getCurrentUser,
+  escapeHtml, csrfField, flashGet, flashSet, isUser, getCurrentUser,
   isValidNickname, isReservedNick,
   NICK_COOLDOWN_DAYS, daysSince, nickTimeRemaining,
 } = require('../helpers');
@@ -40,7 +40,7 @@ router.get('/profile', (req, res) => {
   const remaining     = canChangeNick ? null : nickTimeRemaining(user.nicknameChangedAt);
 
   const nickSection = canChangeNick
-    ? `<form method="POST" action="/blog/profile/nickname" style="margin-top:10px;">
+    ? `<form method="POST" action="/blog/profile/nickname" style="margin-top:10px;">${csrfField(req)}
          <div class="field-group">
            <label class="field-label">New nickname</label>
            <input class="auth-input" type="text" name="nickname" maxlength="30"
@@ -76,7 +76,7 @@ ${topNav(req)}
 
   <div class="profile-section">
     <h3>Change Password</h3>
-    <form method="POST" action="/blog/profile/password">
+    <form method="POST" action="/blog/profile/password">${csrfField(req)}
       <div class="field-group">
         <label class="field-label">Current password</label>
         <input class="auth-input" type="password" name="currentPassword"

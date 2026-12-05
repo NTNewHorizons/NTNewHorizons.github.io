@@ -80,7 +80,8 @@ Other notes:
 - `server.js` blocks root files from static serving: `server.js`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `deploy.sh`, `TODO.md` (404). `auth.md`, `AGENTS.md`, `README.md` stay public (agent-facing).
 - Blog uploads: **SVG is rejected** (stored-XSS vector), and file content is validated against magic bytes (`isRealImage` in `blog/routes/admin.js`).
 - `app.disable('x-powered-by')` in server.js.
-- No CSRF tokens (none installed); relied on `sameSite: 'lax'` cookie. In-app rate limiting: none (fail2ban `ntnh-login` jail covers blog login at nginx).
+- **CSRF** (2026-12-04): `lusca.csrf()` mounted on `/blog` only (session-stored secret; main pages set no cookie). Every blog POST form includes `${csrfField(req)}` (helper in `blog/helpers.js`); admin image uploads send the token in the `x-csrf-token` header (multipart is parsed after the check). New POST forms **must** include `csrfField`.
+- **Rate limiting** (2026-12-04): `express-rate-limit` - global 3000 req / 15 min per IP, plus 20 / 15 min on POST `/blog/login`, `/blog/register`, `/blog/admin/login`, `/blog/resend-verification`. fail2ban `ntnh-login` jail still covers blog login at nginx.
 
 ## Agent discovery features
 

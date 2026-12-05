@@ -17,8 +17,26 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Hidden CSRF token input for POST forms. Accepts req or res; the token is set
+// by lusca.csrf() (mounted on /blog in server.js) as res.locals._csrf.
+function csrfField(reqOrRes) {
+  const res   = reqOrRes.locals ? reqOrRes : reqOrRes.res;
+  const token = (res && res.locals && res.locals._csrf) || '';
+  return `<input type="hidden" name="_csrf" value="${escapeHtml(token)}" />`;
+}
+
+// Strip leading/trailing dashes without a regex (a /-+$/ pattern is
+// polynomial-time on long runs of "-").
+function trimDashes(s) {
+  let a = 0, b = s.length;
+  while (a < b && s[a] === '-') a++;
+  while (b > a && s[b - 1] === '-') b--;
+  return s.slice(a, b);
+}
+
 function slugify(str) {
-  return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  const collapsed = String(str).slice(0, 500).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return trimDashes(trimDashes(collapsed).slice(0, 80));
 }
 
 function uniqueSlug(desired, existingPosts, excludeId) {
@@ -144,6 +162,7 @@ function sortPosts(posts) {
 
 module.exports = {
   escapeHtml,
+  csrfField,
   slugify,
   uniqueSlug,
   isAdmin,

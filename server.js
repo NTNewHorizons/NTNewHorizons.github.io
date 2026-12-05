@@ -5,6 +5,8 @@ require('dotenv').config();
 const express = require('express');
 const path    = require('path');
 const session = require('express-session');
+const lusca   = require('lusca');
+const { rateLimit } = require('express-rate-limit');
 
 const TurndownService = require('turndown');
 
@@ -48,6 +50,15 @@ app.use(session({
     sameSite: 'lax',                       // CSRF hardening (browser default, made explicit)
     maxAge:   24 * 60 * 60 * 1000 // 1 day
   }
+}));
+
+// Global per-IP rate limit (generous: a page load pulls many static assets).
+// nginx's `trust proxy` setting above makes req.ip the real client address.
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3000,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
 }));
 
 // ──────────────────────────────────────────────────────────
@@ -221,7 +232,33 @@ app.get('/api/github/server-releases', githubReleasesProxy('NTNewHorizons/NTNH-S
 // ──────────────────────────────────────────────────────────
 
 const blogRouter = require('./blog/router');
-app.use('/blog', blogRouter);
+
+// Brute-force guard for credential / email-sending endpoints.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: 'Too many attempts. Please wait 15 minutes and try again.',
+});
+for (const p of ['/blog/login', '/blog/register', '/blog/admin/login', '/blog/resend-verification']) {
+  app.post(p, authLimiter);
+}
+
+// CSRF: synchronizer token stored in the session. Mounted on /blog only (the
+// only part of the site with POST handlers), so main pages set no cookie.
+// Forms send the token as the hidden `_csrf` field; fetch() uploads send it
+// in the x-csrf-token header.
+app.use('/blog', lusca.csrf(), blogRouter);
+
+// Friendly page for a missing/stale CSRF token (e.g. form left open past the
+// session expiry). Other errors fall through to Express's default handler.
+app.use('/blog', (err, req, res, next) => {
+  if (!/^CSRF token/.test(err && err.message)) return next(err);
+  res.status(403).send('<!DOCTYPE html><meta charset="utf-8"><title>Form expired</title>' +
+    '<p>This form has expired or was submitted from another site. ' +
+    '<a href="javascript:history.back()">Go back</a>, reload the page and try again.</p>');
+});
 
 // ──────────────────────────────────────────────────────────
 // PAGE ROUTES  (EJS templates with shared header/footer)

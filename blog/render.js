@@ -5,7 +5,7 @@
 // shell (`page`), the top navigation bar (`topNav`), and small HTML fragments.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const { escapeHtml, getCurrentUser } = require('./helpers');
+const { escapeHtml, getCurrentUser, csrfField } = require('./helpers');
 
 const BLOG_CSS = `
 *{box-sizing:border-box;}
@@ -197,14 +197,14 @@ function topNav(req) {
     right = `
       <span class="tnav-user">&#9733; ${escapeHtml(admin.displayName)}</span>
       <a href="/blog/admin">Admin Panel</a>
-      <form method="POST" action="/blog/admin/logout" style="display:contents;">
+      <form method="POST" action="/blog/admin/logout" style="display:contents;">${csrfField(req)}
         <button type="submit" class="tnav-logout">[Logout]</button>
       </form>`;
   } else if (user) {
     right = `
       <span class="tnav-user">${escapeHtml(user.nickname)}</span>
       <a href="/blog/profile">Profile</a>
-      <form method="POST" action="/blog/user/logout" style="display:contents;">
+      <form method="POST" action="/blog/user/logout" style="display:contents;">${csrfField(req)}
         <button type="submit" class="tnav-logout">[Logout]</button>
       </form>`;
   } else {
