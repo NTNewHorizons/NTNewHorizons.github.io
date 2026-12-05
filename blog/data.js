@@ -72,9 +72,11 @@ for (const [file, empty] of Object.entries(DEFAULTS)) {
 //   1. Every input is read and validated first (marker, original comments,
 //      posts). If anything is unreadable or wrongly shaped, nothing is
 //      changed: the problem is logged and the site starts normally.
+//      With no posts at all (but comments present) it waits for a later start.
 //   2. The original comments.json is byte-copied to the backup, then the
 //      converted file is written, then the step is marked "done". A crash in
-//      between leaves "started", and the next start rebuilds from the backup.
+//      between leaves "started"; the next start rebuilds from the backup only
+//      while comments.json is still byte-identical to it.
 // Conversion of each key:
 //   - the slug of a post            → that post's id (slugs win: before the
 //                                     migration every key was a slug);
@@ -141,9 +143,26 @@ function migrateCommentKeys() {
   // Validate everything before touching any file.
   const comments = readStrict(fromBackup ? COMMENTS_BACKUP : filePath('comments.json'), 'comments.json');
   const posts    = readStrict(filePath('posts.json'), 'posts.json');
+  // No posts to map threads to (e.g. posts.json was missing and has just been
+  // created empty): converting now would hide every thread. Wait instead.
+  if (!posts.length && Object.keys(comments).length) {
+    throw new Error(`${filePath('posts.json')} has no posts, so no comment thread can be matched; deferred`);
+  }
   const migrated = convertCommentKeys(comments, posts);
 
-  if (!fromBackup) {
+  if (fromBackup) {
+    // Rebuild from the backup only if comments.json is untouched since it was
+    // taken (crash before the converted write). If it already holds exactly
+    // the converted data, just finish. Anything else means comments were
+    // written meanwhile - don't overwrite them.
+    const current = fs.readFileSync(filePath('comments.json'));
+    if (!current.equals(fs.readFileSync(COMMENTS_BACKUP))) {
+      if (JSON.stringify(readStrict(filePath('comments.json'), 'comments.json')) === JSON.stringify(migrated)) {
+        return markMigration(COMMENTS_BY_ID, 'done');
+      }
+      throw new Error(`comments.json changed after the migration started; not rebuilding it from ${COMMENTS_BACKUP}`);
+    }
+  } else {
     if (state !== 'started') markMigration(COMMENTS_BY_ID, 'started');
     const tmp = `${COMMENTS_BACKUP}.${process.pid}.tmp`;
     fs.copyFileSync(filePath('comments.json'), tmp); // byte copy of the original
