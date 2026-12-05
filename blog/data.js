@@ -67,57 +67,96 @@ for (const [file, empty] of Object.entries(DEFAULTS)) {
 }
 
 // ── One-time migration: comments keyed by post slug → by post id ─────────────
-// Before it, every key in comments.json was a post slug. It runs once
-// (recorded in migrations.json) and always rebuilds from a backup of the
-// original file, so a crash part-way through simply re-runs it:
-//   - a thread whose slug belongs to a post moves to that post's id;
-//   - a thread whose slug matches no post is kept as "legacy:<slug>". No post
-//     id or slug can contain ":", so it is never shown or picked up later.
+// Before it, every key in comments.json was a post slug. Progress is recorded
+// in migrations.json ("started", then "done"):
+//   1. Every input is read and validated first (marker, original comments,
+//      posts). If anything is unreadable or wrongly shaped, nothing is
+//      changed: the problem is logged and the site starts normally.
+//   2. The original comments.json is byte-copied to the backup, then the
+//      converted file is written, then the step is marked "done". A crash in
+//      between leaves "started", and the next start rebuilds from the backup.
+// Conversion of each key:
+//   - the slug of a post            → that post's id (slugs win: before the
+//                                     migration every key was a slug);
+//   - already an existing post's id → kept (written while a migration was
+//                                     being skipped);
+//   - anything else                 → "legacy:<key>". No post id or slug can
+//                                     contain ":", so it is never shown or
+//                                     picked up by a later post.
 // Rollback to slug-keyed code: restore comments.json from the backup.
 
 const MIGRATIONS_FILE = filePath('migrations.json');
 const COMMENTS_BACKUP = filePath('comments.slug-keyed.bak.json');
 const COMMENTS_BY_ID  = 'comments-by-post-id';
 
-function readMigrations() {
-  try {
-    const m = readJson(MIGRATIONS_FILE);
-    return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
-  } catch {
-    return {};
-  }
+// A data file that must be readable and well-formed; throws otherwise.
+function readStrict(p, file) {
+  let data;
+  try { data = readJson(p); } catch (err) { throw new Error(`${p} is unreadable (${err.message})`); }
+  if (!hasExpectedShape(file, data)) throw new Error(`${p} is not a JSON ${Array.isArray(DEFAULTS[file]) ? 'array' : 'object'}`);
+  return data;
 }
 
-function markMigrated(name) {
-  writeJsonAtomic(MIGRATIONS_FILE, { ...readMigrations(), [name]: new Date().toISOString() });
+// {} only when the file doesn't exist yet; a damaged marker throws, so it is
+// never mistaken for "migration not run".
+function readMigrations() {
+  if (!fs.existsSync(MIGRATIONS_FILE)) return {};
+  let m;
+  try { m = readJson(MIGRATIONS_FILE); } catch (err) { throw new Error(`${MIGRATIONS_FILE} is unreadable (${err.message})`); }
+  if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error(`${MIGRATIONS_FILE} is not a JSON object`);
+  return m;
+}
+
+function markMigration(name, state) {
+  writeJsonAtomic(MIGRATIONS_FILE, { ...readMigrations(), [name]: { state, at: new Date().toISOString() } });
+}
+
+function convertCommentKeys(comments, posts) {
+  const idBySlug = new Map(posts.map(p => [p.slug, p.id]));
+  const ids      = new Set(posts.map(p => p.id));
+  const out = {};
+  for (const [key, thread] of Object.entries(comments)) {
+    if (!Array.isArray(thread)) continue;
+    const target = idBySlug.get(key) || (ids.has(key) ? key : `legacy:${key}`);
+    out[target] = [...(out[target] || []), ...thread];
+  }
+  return out;
 }
 
 function migrateCommentKeys() {
-  if (readMigrations()[COMMENTS_BY_ID]) return;
-  if (created.has('comments.json')) return markMigrated(COMMENTS_BY_ID); // fresh install
+  const state = readMigrations()[COMMENTS_BY_ID]?.state;
+  if (state === 'done') return;
+  if (!state && created.has('comments.json')) return markMigration(COMMENTS_BY_ID, 'done'); // fresh install
 
-  if (!fs.existsSync(COMMENTS_BACKUP)) {
-    // Byte copy, so even an unreadable file is preserved as it was.
+  const hasBackup = fs.existsSync(COMMENTS_BACKUP);
+  if (state !== 'started' && hasBackup) {
+    throw new Error(`${COMMENTS_BACKUP} exists but ${MIGRATIONS_FILE} has no record of the migration; ` +
+      'not replaying an old backup over the current comments. Remove the backup if comments.json is the original.');
+  }
+  // "started" + backup: a crash after the backup was taken; comments.json may
+  // already be converted, so rebuild from the backup. "started" without a
+  // backup: a crash before it was taken; comments.json is still the original.
+  const fromBackup = state === 'started' && hasBackup;
+
+  // Validate everything before touching any file.
+  const comments = readStrict(fromBackup ? COMMENTS_BACKUP : filePath('comments.json'), 'comments.json');
+  const posts    = readStrict(filePath('posts.json'), 'posts.json');
+  const migrated = convertCommentKeys(comments, posts);
+
+  if (!fromBackup) {
+    if (state !== 'started') markMigration(COMMENTS_BY_ID, 'started');
     const tmp = `${COMMENTS_BACKUP}.${process.pid}.tmp`;
-    fs.copyFileSync(filePath('comments.json'), tmp);
+    fs.copyFileSync(filePath('comments.json'), tmp); // byte copy of the original
     fs.renameSync(tmp, COMMENTS_BACKUP);
   }
-  let legacy;
-  try { legacy = readJson(COMMENTS_BACKUP); } catch { legacy = null; }
-  if (!hasExpectedShape('comments.json', legacy)) {
-    throw new Error(`Comment migration: ${COMMENTS_BACKUP} is not a JSON object; fix or remove it and restart.`);
-  }
-
-  const idBySlug = new Map(readData('posts.json').map(p => [p.slug, p.id]));
-  const migrated = {};
-  for (const [slug, thread] of Object.entries(legacy)) {
-    if (!Array.isArray(thread)) continue;
-    const key = idBySlug.get(slug) || `legacy:${slug}`;
-    migrated[key] = [...(migrated[key] || []), ...thread];
-  }
   writeData('comments.json', migrated);
-  markMigrated(COMMENTS_BY_ID);
+  markMigration(COMMENTS_BY_ID, 'done');
 }
-migrateCommentKeys();
+
+try {
+  migrateCommentKeys();
+} catch (err) {
+  console.error(`[blog] Comment migration skipped, blog-data left unchanged: ${err.message}`);
+}
 
 module.exports = { readData, writeData };
