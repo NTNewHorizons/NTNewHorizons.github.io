@@ -1,5 +1,5 @@
 // Configure marked
-marked.setOptions({ breaks: true, gfm: true, smartypants: true });
+marked.setOptions({ breaks: true, gfm: true });
 
 const RELEASES_PAGE = 'https://github.com/NTNewHorizons/NTNH/releases';
 

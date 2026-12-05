@@ -3,9 +3,9 @@
   <p style="margin-bottom:0.4rem;">&copy; <span id="currentYear"></span> Nuclear Tech: New Horizons. All rights reserved.</p>
   <p style="opacity:0.6;margin-bottom:0.4rem;">Inspired by the spirit of GTNH - built on HBM's Nuclear Tech Mod.</p>
   <p style="opacity:0.4;font-size:0.7rem;">
-    <a href="/privacy-policy" style="color:var(--text-mid);text-decoration:underline;">Privacy Policy</a>
+    <a class="footer-link" href="/privacy-policy">Privacy Policy</a>
     &middot;
-    <a href="/terms-of-service" style="color:var(--text-mid);text-decoration:underline;">Terms of Service</a>
+    <a class="footer-link" href="/terms-of-service">Terms of Service</a>
     &middot;
     Fan project &middot; Not affiliated with Mojang Studios or any trademark holders.
   </p>
@@ -28,13 +28,12 @@
   </div>
 </div>
 
-<script src="/scripts/footer-script.js"></script>
-
-<% if (typeof scripts !== 'undefined' && scripts.length) { %>
-  <% scripts.forEach(function(s) { %>
-<script src="<%= s %>"></script>
-  <% }); %>
-<% } %>
+<%# Shared scripts, then the page's own (`scripts` param, in order). -%>
+<script src="/scripts/site.js"></script>
+<script src="/scripts/webmcp.js"></script>
+<% (typeof scripts !== 'undefined' ? scripts : []).forEach(function (src) { -%>
+<script src="<%= src %>"></script>
+<% }); -%>
 
 </body>
 </html>

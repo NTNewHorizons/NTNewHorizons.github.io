@@ -1,34 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - Nuclear Tech: New Horizons</title>
-  <meta name="description" content="Privacy Policy for Nuclear Tech: New Horizons. Learn what data we collect, how we use it, and your rights.">
-  <link rel="icon" type="image/x-icon" href="/resources/favicon.ico">
-
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Privacy Policy - Nuclear Tech: New Horizons">
-  <meta property="og:description" content="Privacy Policy for Nuclear Tech: New Horizons. Learn what data we collect, how we use it, and your rights.">
-  <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-  <meta property="og:url" content="https://ntnewhorizons.com/privacy-policy">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Privacy Policy - Nuclear Tech: New Horizons">
-  <meta name="twitter:description" content="Privacy Policy for Nuclear Tech: New Horizons. Learn what data we collect, how we use it, and your rights.">
-  <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/styles/shared-styles.css">
-  <link rel="stylesheet" href="/styles/about-styles.css">
-</head>
-<body class="bg-grid scanlines">
-
-
+<%- include('partials/head', {
+  title: 'Privacy Policy - Nuclear Tech: New Horizons',
+  description: 'Privacy Policy for Nuclear Tech: New Horizons. Learn what data we collect, how we use it, and your rights.',
+  path: '/privacy-policy',
+  styles: ['/styles/about-styles.css']
+}) -%>
+<body class="bg-grid scanlines" data-scroll-offset="96">
 
   <%- include('partials/header', { currentPage: 'privacy-policy' }) %>
 
-  <main class="journal-wrap" style="padding-top: 6rem;">
+  <main class="journal-wrap journal-wrap-top">
     <header class="journal-header reveal">
       <p class="journal-eyebrow">Legal</p>
       <h1 class="journal-title">Privacy Policy</h1>
@@ -71,13 +51,13 @@
 
     <article class="chapter reveal">
       <h2 class="chapter-title">2. What we DON'T collect</h2>
-      <p>We do <strong style="color: var(--orange);">not</strong> collect or store:</p>
+      <p>We do <strong class="text-orange">not</strong> collect or store:</p>
       <ul>
         <li>Real names</li>
         <li>Phone numbers or physical addresses</li>
         <li>Payment information - donations go through Ko-fi, we never see your card details</li>
         <li>We do <strong>not</strong> use Google Analytics, Facebook Pixel, or similar trackers</li>
-        <li>The entire website source code is <a href="https://github.com/NTNewHorizons/NTNewHorizons.github.io" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">open-source on GitHub</a> - anyone can audit it to verify exactly what data is collected</li>
+        <li>The entire website source code is <a class="text-orange" href="https://github.com/NTNewHorizons/NTNewHorizons.github.io" target="_blank" rel="noopener noreferrer">open-source on GitHub</a> - anyone can audit it to verify exactly what data is collected</li>
       </ul>
     </article>
 
@@ -89,7 +69,7 @@
         <li>To let you post comments on the blog</li>
         <li>To protect against spam and abuse</li>
         <li>To troubleshoot technical issues</li>
-        <li>We do <strong style="color: var(--orange);">not</strong> sell, rent, or share your data with anyone</li>
+        <li>We do <strong class="text-orange">not</strong> sell, rent, or share your data with anyone</li>
       </ul>
     </article>
 
@@ -99,10 +79,10 @@
       <h2 class="chapter-title">4. Third-party services</h2>
       <p>Our site uses these external services. Each has its own privacy policy:</p>
       <ul>
-        <li><strong>YouTube</strong> - embedded video on homepage (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">Google Privacy Policy</a>)</li>
-        <li><strong>Ko-fi</strong> - donation links, payments processed on their servers (<a href="https://ko-fi.com/privacy" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">Ko-fi Privacy Policy</a>)</li>
-        <li><strong>GitHub</strong> - release downloads and API for stats (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">GitHub Privacy Statement</a>)</li>
-        <li><strong>Cloudflare</strong> - CDN for Font Awesome icons (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">Cloudflare Privacy Policy</a>)</li>
+        <li><strong>YouTube</strong> - embedded video on homepage (<a class="text-orange" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>)</li>
+        <li><strong>Ko-fi</strong> - donation links, payments processed on their servers (<a class="text-orange" href="https://ko-fi.com/privacy" target="_blank" rel="noopener noreferrer">Ko-fi Privacy Policy</a>)</li>
+        <li><strong>GitHub</strong> - release downloads and API for stats (<a class="text-orange" href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>)</li>
+        <li><strong>Cloudflare</strong> - CDN for Font Awesome icons (<a class="text-orange" href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>)</li>
       </ul>
     </article>
 
@@ -112,7 +92,7 @@
       <h2 class="chapter-title">5. Your rights</h2>
       <ul>
         <li>You can delete your account and all comments via <code>/blog/profile</code></li>
-        <li>You can request a copy of all data we hold on you by emailing <strong style="color: var(--orange);">ntnewhorizons@gmail.com</strong></li>
+        <li>You can request a copy of all data we hold on you by emailing <strong class="text-orange">ntnewhorizons@gmail.com</strong></li>
         <li>You can request complete deletion of your data at any time</li>
       </ul>
     </article>
@@ -133,13 +113,13 @@
       <h2 class="chapter-title">7. Contact</h2>
       <p>For privacy questions or data requests:</p>
       <ul>
-        <li>Email: <strong style="color: var(--orange);">ntnewhorizons@gmail.com</strong></li>
-        <li>Discord: <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" style="color: var(--orange);">NT:NH Discord Server</a></li>
+        <li>Email: <strong class="text-orange">ntnewhorizons@gmail.com</strong></li>
+        <li>Discord: <a class="text-orange" href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer">NT:NH Discord Server</a></li>
       </ul>
     </article>
   </main>
 
-  <%- include('partials/footer', { scripts: ['/scripts/about-script.js'] }) %>
+  <%- include('partials/footer') %>
 
 </body>
 </html>

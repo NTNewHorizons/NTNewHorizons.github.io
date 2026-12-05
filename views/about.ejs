@@ -1,32 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta name="author" content="VGhlIGVuZCBpcyBuZWFyLiBMaW5lICMyMi4=">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Story & Philosophy - Nuclear Tech: New Horizons</title>
-  <meta name="description" content="Why NTNH exists. Written by Bufka2011 - lead developer, born 2011.">
-  <link rel="icon" type="image/x-icon" href="/resources/favicon.ico">
-
-  <!-- Open Graph / Social embed -->
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Story & Philosophy - Nuclear Tech: New Horizons">
-  <meta property="og:description" content="Why NTNH exists. Written by Bufka2011 - lead developer, born 2011.">
-  <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-  <meta property="og:url" content="https://ntnewhorizons.com/about">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Story & Philosophy - Nuclear Tech: New Horizons">
-  <meta name="twitter:description" content="Why NTNH exists. Written by Bufka2011 - lead developer, born 2011.">
-  <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/styles/shared-styles.css">
-  <link rel="stylesheet" href="/styles/about-styles.css">
-</head>
-<body class="bg-grid scanlines">
-
-
+<%- include('partials/head', {
+  title: 'Story & Philosophy - Nuclear Tech: New Horizons',
+  description: 'Why NTNH exists. Written by Bufka2011 - lead developer, born 2011.',
+  path: '/about',
+  styles: ['/styles/about-styles.css'],
+  author: 'VGhlIGVuZCBpcyBuZWFyLiBMaW5lICMyMi4='
+}) -%>
+<body class="bg-grid scanlines" data-scroll-offset="96">
 
   <%- include('partials/header', { currentPage: 'about' }) %>
 
@@ -266,7 +245,7 @@
     </div>
   </main>
 
-  <%- include('partials/footer', { scripts: ['/scripts/about-script.js', '/scripts/webmcp.js'] }) %>
+  <%- include('partials/footer') %>
 
 </body>
 </html>
