@@ -158,7 +158,8 @@ ${topNav(req)}
     <button class="auth-submit full" type="submit">[ LOGIN ]</button>
   </form>
   <div class="auth-switch">
-    No account yet? <a href="/blog/register">[Create one - it&apos;s free]</a><br><br>
+    No account yet? <a href="/blog/register">[Create one - it&apos;s free]</a><br>
+    <a href="/blog/resend-verification">[Resend verification email]</a><br><br>
     <a href="/blog">&lt; Back to blog</a>
   </div>
 </div>`));
@@ -179,7 +180,7 @@ router.post('/login', async (req, res) => {
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) { flashSet(req, FAIL); return res.redirect('/blog/login'); }
     if (user.verified !== true) {
-      flashSet(req, 'Error: Please verify your email before logging in. <a href="/blog/verify-sent">Resend verification email</a>.');
+      flashSet(req, 'Error: Please verify your email before logging in. Need a new link? Use "Resend verification email" below.');
       return res.redirect('/blog/login');
     }
     req.session.user = { id: user.id };
@@ -296,12 +297,9 @@ ${topNav(req)}
 
 // ── Resend verification email ─────────────────────────────────────────────────
 
-router.all('/resend-verification', async (req, res) => {
-  const email = ((req.body && req.body.email) || (req.query && req.query.email) || '').trim().toLowerCase();
+router.get('/resend-verification', (req, res) => {
   const flash = flashGet(req);
-
-  if (!email) {
-    return res.send(page('Resend verification - NT:NH Blog', `
+  res.send(page('Resend verification - NT:NH Blog', `
 ${topNav(req)}
 <div class="auth-wrap">
   <h2>Resend verification email</h2>
@@ -317,7 +315,12 @@ ${topNav(req)}
     <a href="/blog/login">[Back to Login]</a>
   </div>
 </div>`));
-  }
+});
+
+// POST only: sending mail must go through CSRF + the auth rate limiter.
+router.post('/resend-verification', async (req, res) => {
+  const email = ((req.body && req.body.email) || '').trim().toLowerCase();
+  if (!email) return res.redirect('/blog/resend-verification');
 
   const users = readData('users.json');
   const user  = users.find(u => u.email === email);

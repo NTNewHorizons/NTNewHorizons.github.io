@@ -111,7 +111,12 @@ router.post('/admin/post', (req, res) => {
 
   if (action === 'delete' && id) {
     const idx = posts.findIndex(p => p.id === id);
-    if (idx !== -1) { posts.splice(idx, 1); writeData('posts.json', posts); }
+    if (idx !== -1) {
+      const [removed] = posts.splice(idx, 1);
+      writeData('posts.json', posts);
+      const comments = readData('comments.json');
+      if (comments[removed.slug]) { delete comments[removed.slug]; writeData('comments.json', comments); }
+    }
     return res.redirect('/blog/admin');
   }
 
@@ -129,6 +134,16 @@ router.post('/admin/post', (req, res) => {
   if (id) {
     const idx = posts.findIndex(p => p.id === id);
     if (idx !== -1) {
+      // Comments are keyed by slug: carry them over if the slug changes.
+      const oldSlug = posts[idx].slug;
+      if (oldSlug !== finalSlug) {
+        const comments = readData('comments.json');
+        if (comments[oldSlug]) {
+          comments[finalSlug] = comments[oldSlug];
+          delete comments[oldSlug];
+          writeData('comments.json', comments);
+        }
+      }
       const wasPinned   = !!posts[idx].pinned;
       const pinnedAt    = isPinned
         ? (wasPinned ? posts[idx].pinnedAt : now)  // keep original pin time if already pinned

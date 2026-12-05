@@ -228,7 +228,7 @@ if (subtitleEl) subtitleEl.textContent = subtitleEl.dataset.text;
       slide.className = 'slider-slide';
 
       const img = document.createElement('img');
-      img.src       = 'resources/screenshots/' + s.file;
+      img.src       = '/resources/screenshots/' + s.file;
       img.alt       = s.title || 'Screenshot ' + (i + 1);
       img.loading   = i === 0 ? 'eager' : 'lazy';
       img.draggable = false;
@@ -375,7 +375,7 @@ if (subtitleEl) subtitleEl.textContent = subtitleEl.dataset.text;
   });
 
   // ── Fetch list.json and initialise ──
-  fetch('resources/screenshots/list.json')
+  fetch('/resources/screenshots/list.json')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(data => {
       const items = parse(data);
