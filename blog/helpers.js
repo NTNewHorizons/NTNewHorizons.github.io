@@ -1,12 +1,18 @@
 'use strict';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// HELPERS — shared utilities: escaping, slugs, sessions, flash messages,
-// validation, verification email, nickname cooldown, post sorting.
+// HELPERS — escaping, slugs, form fields, sessions + auth guards, flash
+// messages, validation, verification email, nickname cooldown, post sorting.
 // ──────────────────────────────────────────────────────────────────────────────
 
-const dns     = require('dns').promises;
+const dns = require('dns').promises;
 const { readData } = require('./data');
+const { SITE_URL } = require('../lib/site');
+
+const HOUR_MS = 3600 * 1000;
+const DAY_MS  = 24 * HOUR_MS;
+
+// ── HTML / strings ───────────────────────────────────────────────────────────
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -21,7 +27,7 @@ function escapeHtml(str) {
 // by lusca.csrf() (mounted on /blog in server.js) as res.locals._csrf.
 function csrfField(reqOrRes) {
   const res   = reqOrRes.locals ? reqOrRes : reqOrRes.res;
-  const token = (res && res.locals && res.locals._csrf) || '';
+  const token = res?.locals?._csrf || '';
   return `<input type="hidden" name="_csrf" value="${escapeHtml(token)}" />`;
 }
 
@@ -40,21 +46,48 @@ function slugify(str) {
 }
 
 function uniqueSlug(desired, existingPosts, excludeId) {
-  const others = existingPosts.filter(p => p.id !== excludeId).map(p => p.slug);
+  const taken = new Set(existingPosts.filter(p => p.id !== excludeId).map(p => p.slug));
   let slug = desired, n = 2;
-  while (others.includes(slug)) slug = `${desired}-${n++}`;
+  while (taken.has(slug)) slug = `${desired}-${n++}`;
   return slug;
 }
 
-// ── Session helpers ──────────────────────────────────────────────────────────
+// A string form field. Missing / non-string values become ''.
+function field(req, name, { trim = true } = {}) {
+  const v = req.body?.[name];
+  if (typeof v !== 'string') return '';
+  return trim ? v.trim() : v;
+}
 
-function isAdmin(req)  { return !!(req.session?.adminUser); }
-function isUser(req)   { return !!(req.session?.user?.id); }
+// ── Session + auth guards ────────────────────────────────────────────────────
+
+function isAdmin(req) { return !!req.session?.adminUser; }
+function isUser(req)  { return !!req.session?.user?.id; }
 
 function getCurrentUser(req) {
-  if (!req.session?.user?.id) return null;
-  const users = readData('users.json');
-  return users.find(u => u.id === req.session.user.id) || null;
+  const id = req.session?.user?.id;
+  if (!id) return null;
+  return readData('users.json').find(u => u.id === id) || null;
+}
+
+// Route guard for reader accounts: sets req.user, or redirects to login. A
+// session whose user was deleted is dropped.
+function requireUser(req, res, next) {
+  if (!isUser(req)) {
+    if (req.method === 'GET') flashSet(req, 'Error: You must be logged in to view that page.');
+    return res.redirect('/blog/login');
+  }
+  const user = getCurrentUser(req);
+  if (!user) return req.session.destroy(() => res.redirect('/blog/login'));
+  req.user = user;
+  next();
+}
+
+// Route guard for admins. Pages redirect to the admin login; actions get 403.
+function requireAdmin(req, res, next) {
+  if (isAdmin(req)) return next();
+  if (req.method === 'GET') return res.redirect('/blog/admin');
+  res.status(403).send('Forbidden');
 }
 
 function flashGet(req) {
@@ -67,7 +100,16 @@ function flashSet(req, msg) {
   if (req.session) req.session.flash = msg;
 }
 
+// Flash a message and redirect: `return flashRedirect(req, res, url, msg)`.
+function flashRedirect(req, res, url, msg) {
+  flashSet(req, msg);
+  res.redirect(url);
+}
+
 // ── Validation ───────────────────────────────────────────────────────────────
+
+const NICKNAME_RULE = 'Nickname must be 1–30 characters (letters, numbers, spaces, _ -).';
+const MIN_PASSWORD  = 8;
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -88,26 +130,42 @@ function isValidNickname(nick) {
   return /^[a-zA-Z0-9_\- ]{1,30}$/.test(nick);
 }
 
+// Admin display names can't be taken as reader nicknames.
+function isReservedNick(nick, admins) {
+  const low = nick.toLowerCase();
+  return admins.some(a => (a.displayName || '').toLowerCase() === low);
+}
+
+function isNicknameTaken(nick, users, exceptUserId) {
+  const low = nick.toLowerCase();
+  return users.some(u => u.id !== exceptUserId && u.nickname.toLowerCase() === low);
+}
+
 // ── Verification email (Resend) ──────────────────────────────────────────────
 
-const RESEND_API_KEY     = () => process.env.RESEND_API_KEY || '';
-const RESEND_FROM_EMAIL  = () => process.env.RESEND_FROM_EMAIL || 'noreply@ntnewhorizons.com';
 const VERIFICATION_EXPIRY_HOURS = 48;
 
+function emailConfigured() {
+  return !!process.env.RESEND_API_KEY;
+}
+
+function verificationExpiry() {
+  return new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * HOUR_MS).toISOString();
+}
+
 async function sendVerificationEmail(email, token) {
-  const apiKey = RESEND_API_KEY();
-  if (!apiKey) return false;
-  const verifyUrl = `https://ntnewhorizons.com/blog/verify/${token}`;
+  if (!emailConfigured()) return false;
+  const verifyUrl = `${SITE_URL}/blog/verify/${token}`;
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type':  'application/json',
       },
       body: JSON.stringify({
-        from: RESEND_FROM_EMAIL(),
-        to: email,
+        from:    process.env.RESEND_FROM_EMAIL || 'noreply@ntnewhorizons.com',
+        to:      email,
         subject: 'Verify your email - NT:NH Blog',
         html: `<p>Thanks for registering on the Nuclear Tech: New Horizons blog!</p>
 <p>Please verify your email by clicking the link below:</p>
@@ -126,38 +184,37 @@ async function sendVerificationEmail(email, token) {
 
 const NICK_COOLDOWN_DAYS = 7;
 
-function daysSince(isoDate) {
-  if (!isoDate) return Infinity;
-  return (Date.now() - new Date(isoDate).getTime()) / (1000 * 60 * 60 * 24);
-}
-
-function nickTimeRemaining(isoDate) {
-  const ms = (new Date(isoDate).getTime() + NICK_COOLDOWN_DAYS * 86400000) - Date.now();
+// Human-readable time left on the cooldown ("2d 4h"), or null if it is over.
+function nickCooldownLeft(changedAt) {
+  if (!changedAt) return null;
+  const ms = new Date(changedAt).getTime() + NICK_COOLDOWN_DAYS * DAY_MS - Date.now();
   if (ms <= 0) return null;
-  const d = Math.floor(ms / 86400000);
-  const h = Math.floor((ms % 86400000) / 3600000);
-  const m = Math.floor((ms % 3600000) / 60000);
+  const d = Math.floor(ms / DAY_MS);
+  const h = Math.floor((ms % DAY_MS) / HOUR_MS);
+  const m = Math.floor((ms % HOUR_MS) / 60000);
   if (d > 0) return `${d}d ${h}h`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
 
-function isReservedNick(nick, admins) {
-  const low = nick.toLowerCase();
-  return admins
-    .flatMap(a => [a.displayName || ''].map(n => n.toLowerCase()).filter(Boolean))
-    .includes(low);
-}
+// ── Posts / comments ─────────────────────────────────────────────────────────
 
-// ── Post ordering: pinned first (newest pin first), then by date desc ────────
-
+// Pinned first (newest pin first), then by date, newest first.
 function sortPosts(posts) {
   return [...posts].sort((a, b) => {
-    if (a.pinned && !b.pinned) return -1;
-    if (!a.pinned && b.pinned) return 1;
-    if (a.pinned && b.pinned) return new Date(b.pinnedAt || 0) - new Date(a.pinnedAt || 0);
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    if (a.pinned) return new Date(b.pinnedAt || 0) - new Date(a.pinnedAt || 0);
     return new Date(b.date) - new Date(a.date);
   });
+}
+
+// Number of comments per user id, across all posts.
+function commentCountsByUser() {
+  const counts = new Map();
+  for (const list of Object.values(readData('comments.json'))) {
+    for (const c of list) counts.set(c.userId, (counts.get(c.userId) || 0) + 1);
+  }
+  return counts;
 }
 
 module.exports = {
@@ -165,21 +222,28 @@ module.exports = {
   csrfField,
   slugify,
   uniqueSlug,
+  field,
   isAdmin,
   isUser,
   getCurrentUser,
+  requireUser,
+  requireAdmin,
   flashGet,
   flashSet,
+  flashRedirect,
+  NICKNAME_RULE,
+  MIN_PASSWORD,
   isValidEmail,
   hasEmailDomain,
   isValidNickname,
-  RESEND_API_KEY,
-  RESEND_FROM_EMAIL,
+  isReservedNick,
+  isNicknameTaken,
   VERIFICATION_EXPIRY_HOURS,
+  emailConfigured,
+  verificationExpiry,
   sendVerificationEmail,
   NICK_COOLDOWN_DAYS,
-  daysSince,
-  nickTimeRemaining,
-  isReservedNick,
+  nickCooldownLeft,
   sortPosts,
+  commentCountsByUser,
 };

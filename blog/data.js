@@ -2,34 +2,42 @@
 
 // ──────────────────────────────────────────────────────────────────────────────
 // DATA LAYER — JSON flat-file storage for the blog.
-// Files live in blog-data/ (blocked from static access in server.js).
+// Files live in blog-data/ (blocked from static access in server.js) and are
+// read from disk on every call, so edits (e.g. scripts/add-admin.js) apply
+// without a restart.
 // ──────────────────────────────────────────────────────────────────────────────
 
 const fs   = require('fs');
 const path = require('path');
 
 const DATA_DIR = path.join(__dirname, '..', 'blog-data');
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
+// File name → empty value. Also fixes the expected shape (array vs object).
 const DEFAULTS = {
   'admins.json':   [],
   'posts.json':    [],
   'users.json':    [],
-  'comments.json': {},
+  'comments.json': {}, // { [postSlug]: Comment[] }
 };
 
-for (const [file, dflt] of Object.entries(DEFAULTS)) {
+fs.mkdirSync(DATA_DIR, { recursive: true });
+for (const [file, empty] of Object.entries(DEFAULTS)) {
   const p = path.join(DATA_DIR, file);
-  if (!fs.existsSync(p)) fs.writeFileSync(p, JSON.stringify(dflt, null, 2));
+  if (!fs.existsSync(p)) fs.writeFileSync(p, JSON.stringify(empty, null, 2));
+}
+
+function emptyValue(file) {
+  const d = DEFAULTS[file];
+  return Array.isArray(d) ? [] : { ...d };
 }
 
 function readData(file) {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
-    if (file === 'users.json' && !Array.isArray(raw)) return [];
-    return raw;
+    const data = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), 'utf8'));
+    if (Array.isArray(DEFAULTS[file]) !== Array.isArray(data)) return emptyValue(file);
+    return data;
   } catch {
-    return DEFAULTS[file] ?? null;
+    return emptyValue(file);
   }
 }
 
@@ -37,4 +45,4 @@ function writeData(file, data) {
   fs.writeFileSync(path.join(DATA_DIR, file), JSON.stringify(data, null, 2));
 }
 
-module.exports = { DATA_DIR, readData, writeData };
+module.exports = { readData, writeData };

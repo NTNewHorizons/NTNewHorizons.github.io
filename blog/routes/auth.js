@@ -2,32 +2,42 @@
 
 // ──────────────────────────────────────────────────────────────────────────────
 // USER AUTH ROUTES — registration, login, logout, and email verification.
+// Admins can also log in here (by email); see routes/admin.js for their panel.
 // ──────────────────────────────────────────────────────────────────────────────
 
 const express = require('express');
 const crypto  = require('crypto');
 const bcrypt  = require('bcryptjs');
 
-const router = express.Router();
-
 const { readData, writeData } = require('../data');
 const {
-  escapeHtml, csrfField, flashGet, flashSet, isUser, isAdmin,
-  isValidEmail, hasEmailDomain, isValidNickname, isReservedNick,
-  RESEND_API_KEY, VERIFICATION_EXPIRY_HOURS, sendVerificationEmail,
+  csrfField, field, flashGet, flashSet, flashRedirect, isUser, isAdmin,
+  NICKNAME_RULE, MIN_PASSWORD, isValidEmail, hasEmailDomain, isValidNickname,
+  isReservedNick, isNicknameTaken,
+  emailConfigured, verificationExpiry, sendVerificationEmail,
 } = require('../helpers');
-const { page, topNav, flashHtml } = require('../render');
+const { authPage, flashHtml, msgHtml } = require('../render');
 
-// ── Register (form) ───────────────────────────────────────────────────────────
+const router = express.Router();
 
-router.get('/register', (req, res) => {
+const BCRYPT_COST = 12;
+// Compared against when the email is unknown, so a miss costs as much time
+// as a wrong password and doesn't reveal which emails are registered.
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), BCRYPT_COST);
+
+const newToken = () => crypto.randomBytes(32).toString('hex');
+
+// Logged-in visitors don't need the login/register pages.
+function redirectIfLoggedIn(req, res, next) {
   if (isUser(req) || isAdmin(req)) return res.redirect('/blog');
-  const flash = flashGet(req);
-  res.send(page('Create Account - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Create Account</h2>
-  ${flashHtml(flash)}
+  next();
+}
+
+// ── Register ──────────────────────────────────────────────────────────────────
+
+router.get('/register', redirectIfLoggedIn, (req, res) => {
+  res.send(authPage(req, 'Create Account', `
+  ${flashHtml(flashGet(req))}
   <form method="POST" action="/blog/register" autocomplete="on">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="r-email">Email address</label>
@@ -43,8 +53,8 @@ ${topNav(req)}
     </div>
     <div class="field-group">
       <label class="field-label" for="r-pw">Password</label>
-      <input class="auth-input" id="r-pw" type="password" name="password"
-             autocomplete="new-password" required placeholder="At least 8 characters" />
+      <input class="auth-input" id="r-pw" type="password" name="password" minlength="${MIN_PASSWORD}"
+             autocomplete="new-password" required placeholder="At least ${MIN_PASSWORD} characters" />
     </div>
     <div class="field-group">
       <label class="field-label" for="r-pw2">Confirm password</label>
@@ -56,94 +66,67 @@ ${topNav(req)}
   <div class="auth-switch">
     Already have an account? <a href="/blog/login">[Login]</a><br><br>
     <a href="/blog">&lt; Back to blog</a>
-  </div>
-</div>`));
+  </div>`));
 });
 
-// ── Register (submit) ─────────────────────────────────────────────────────────
+// Returns an error message, or null if the registration form is valid.
+async function registrationError({ email, nickname, password, password2 }) {
+  if (!isValidEmail(email))              return 'Please enter a valid email address.';
+  if (!(await hasEmailDomain(email)))    return 'Email domain does not exist or does not accept mail.';
+  if (!isValidNickname(nickname))        return NICKNAME_RULE;
+  if (password.length < MIN_PASSWORD)    return `Password must be at least ${MIN_PASSWORD} characters.`;
+  if (password !== password2)            return 'Passwords do not match.';
 
-router.post('/register', async (req, res) => {
-  if (isUser(req)) return res.redirect('/blog');
+  const users = readData('users.json');
+  if (users.some(u => u.email === email))                return 'An account with that email already exists.';
+  if (isReservedNick(nickname, readData('admins.json'))) return 'That nickname is reserved.';
+  if (isNicknameTaken(nickname, users))                  return 'That nickname is already taken. Please choose another.';
+  return null;
+}
 
-  const email     = ((req.body && req.body.email)     || '').trim().toLowerCase();
-  const nickname  = ((req.body && req.body.nickname)  || '').trim();
-  const password  = ((req.body && req.body.password)  || '');
-  const password2 = ((req.body && req.body.password2) || '');
+router.post('/register', redirectIfLoggedIn, async (req, res) => {
+  const form = {
+    email:     field(req, 'email').toLowerCase(),
+    nickname:  field(req, 'nickname'),
+    password:  field(req, 'password',  { trim: false }),
+    password2: field(req, 'password2', { trim: false }),
+  };
 
-  if (!isValidEmail(email)) { flashSet(req, 'Error: Please enter a valid email address.'); return res.redirect('/blog/register'); }
-  if (!(await hasEmailDomain(email))) { flashSet(req, 'Error: Email domain does not exist or does not accept mail.'); return res.redirect('/blog/register'); }
-  if (!isValidNickname(nickname)) { flashSet(req, 'Error: Nickname must be 1\u201330 characters (letters, numbers, spaces, _ -).'); return res.redirect('/blog/register'); }
-  if (password.length < 8) { flashSet(req, 'Error: Password must be at least 8 characters.'); return res.redirect('/blog/register'); }
-  if (password !== password2) { flashSet(req, 'Error: Passwords do not match.'); return res.redirect('/blog/register'); }
+  const error = await registrationError(form);
+  if (error) return flashRedirect(req, res, '/blog/register', `Error: ${error}`);
 
-  const users  = readData('users.json');
-  const admins = readData('admins.json');
+  // Accounts always start unverified; without Resend an admin activates them.
+  const verificationToken = newToken();
+  const users = readData('users.json');
+  users.push({
+    id:                         crypto.randomBytes(12).toString('hex'),
+    email:                      form.email,
+    nickname:                   form.nickname,
+    passwordHash:               await bcrypt.hash(form.password, BCRYPT_COST),
+    verified:                   false,
+    verificationToken,
+    verificationTokenExpiresAt: verificationExpiry(),
+    registeredAt:               new Date().toISOString(),
+    nicknameChangedAt:          null,
+  });
+  writeData('users.json', users);
 
-  if (users.find(u => u.email === email)) { flashSet(req, 'Error: An account with that email already exists.'); return res.redirect('/blog/register'); }
-  if (isReservedNick(nickname, admins)) { flashSet(req, 'Error: That nickname is reserved.'); return res.redirect('/blog/register'); }
-  if (users.find(u => u.nickname.toLowerCase() === nickname.toLowerCase())) { flashSet(req, 'Error: That nickname is already taken. Please choose another.'); return res.redirect('/blog/register'); }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-  const hasResend = !!RESEND_API_KEY();
-
-  if (hasResend) {
-    // Email verification flow
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const newUser = {
-      id:                     crypto.randomBytes(12).toString('hex'),
-      email,
-      nickname,
-      passwordHash,
-      verified:               false,
-      verificationToken,
-      verificationTokenExpiresAt: new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * 3600000).toISOString(),
-      registeredAt:           new Date().toISOString(),
-      nicknameChangedAt:      null,
-    };
-
-    users.push(newUser);
-    writeData('users.json', users);
-
-    const sent = await sendVerificationEmail(email, verificationToken);
-    if (sent) {
-      flashSet(req, 'Account created! Check your email for a verification link.');
-    } else {
-      flashSet(req, 'Account created, but we could not send the verification email. Visit /blog/resend-verification to try again.');
-    }
-    res.redirect('/blog/verify-sent');
+  let msg;
+  if (!emailConfigured()) {
+    msg = 'Account created, but email verification is not configured. Contact an admin to activate your account.';
+  } else if (await sendVerificationEmail(form.email, verificationToken)) {
+    msg = 'Account created! Check your email for a verification link.';
   } else {
-    // No Resend configured — still require verification, store as unverified
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const newUser = {
-      id:                     crypto.randomBytes(12).toString('hex'),
-      email,
-      nickname,
-      passwordHash,
-      verified:               false,
-      verificationToken,
-      verificationTokenExpiresAt: new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * 3600000).toISOString(),
-      registeredAt:           new Date().toISOString(),
-      nicknameChangedAt:      null,
-    };
-
-    users.push(newUser);
-    writeData('users.json', users);
-
-    flashSet(req, 'Account created, but email verification is not configured. Contact an admin to activate your account.');
-    res.redirect('/blog/verify-sent');
+    msg = 'Account created, but we could not send the verification email. Use "Resend verification email" to try again.';
   }
+  flashRedirect(req, res, '/blog/verify-sent', msg);
 });
 
-// ── Login (form + submit) ─────────────────────────────────────────────────────
+// ── Login / logout ────────────────────────────────────────────────────────────
 
-router.get('/login', (req, res) => {
-  if (isUser(req) || isAdmin(req)) return res.redirect('/blog');
-  const flash = flashGet(req);
-  res.send(page('Login - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Login</h2>
-  ${flashHtml(flash)}
+router.get('/login', redirectIfLoggedIn, (req, res) => {
+  res.send(authPage(req, 'Login', `
+  ${flashHtml(flashGet(req))}
   <form method="POST" action="/blog/login" autocomplete="on">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="l-email">Email address</label>
@@ -161,149 +144,87 @@ ${topNav(req)}
     No account yet? <a href="/blog/register">[Create one - it&apos;s free]</a><br>
     <a href="/blog/resend-verification">[Resend verification email]</a><br><br>
     <a href="/blog">&lt; Back to blog</a>
-  </div>
-</div>`));
+  </div>`));
 });
 
-router.post('/login', async (req, res) => {
-  if (isUser(req) || isAdmin(req)) return res.redirect('/blog');
-
-  const email    = ((req.body && req.body.email)    || '').trim().toLowerCase();
-  const password = ((req.body && req.body.password) || '');
+router.post('/login', redirectIfLoggedIn, async (req, res) => {
+  const email    = field(req, 'email').toLowerCase();
+  const password = field(req, 'password', { trim: false });
   const FAIL     = 'Error: Invalid email or password.';
 
-  // Check regular users first
-  const users = readData('users.json');
-  const user  = users.find(u => u.email === email);
+  const user  = readData('users.json').find(u => u.email === email);
+  const admin = user ? null : readData('admins.json').find(a => a.email === email);
+  const account = user || admin;
 
-  if (user) {
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) { flashSet(req, FAIL); return res.redirect('/blog/login'); }
-    if (user.verified !== true) {
-      flashSet(req, 'Error: Please verify your email before logging in. Need a new link? Use "Resend verification email" below.');
-      return res.redirect('/blog/login');
-    }
-    req.session.user = { id: user.id };
-    flashSet(req, `Welcome back, ${user.nickname}!`);
-    return res.redirect('/blog');
-  }
-
-  // Check admins by email
-  const admins = readData('admins.json');
-  const admin  = admins.find(a => a.email === email);
+  const valid = await bcrypt.compare(password, account ? account.passwordHash : DUMMY_HASH);
+  if (!account || !valid) return flashRedirect(req, res, '/blog/login', FAIL);
 
   if (admin) {
-    const valid = await bcrypt.compare(password, admin.passwordHash);
-    if (!valid) { flashSet(req, FAIL); return res.redirect('/blog/login'); }
     req.session.adminUser = { email: admin.email, displayName: admin.displayName };
-    flashSet(req, `Welcome, ${admin.displayName}!`);
-    return res.redirect('/blog/admin');
+    return flashRedirect(req, res, '/blog/admin', `Welcome, ${admin.displayName}!`);
   }
-
-  // Neither matched - run dummy hash to prevent timing attacks
-  await bcrypt.compare(password, '$2a$12$invalidhashplaceholderXXXXXXXXXXXXXXXXXXXXXXXXXXXX');
-  flashSet(req, FAIL);
-  res.redirect('/blog/login');
+  if (user.verified !== true) {
+    return flashRedirect(req, res, '/blog/login',
+      'Error: Please verify your email before logging in. Need a new link? Use "Resend verification email" below.');
+  }
+  req.session.user = { id: user.id };
+  flashRedirect(req, res, '/blog', `Welcome back, ${user.nickname}!`);
 });
 
 router.post('/user/logout', (req, res) => {
   delete req.session.user;
-  flashSet(req, 'You have been logged out.');
-  res.redirect('/blog');
+  flashRedirect(req, res, '/blog', 'You have been logged out.');
 });
 
 // ── Email verification ────────────────────────────────────────────────────────
 
 router.get('/verify-sent', (req, res) => {
-  const flash = flashGet(req);
-  res.send(page('Verify your email - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Check your email</h2>
-  ${flashHtml(flash)}
+  res.send(authPage(req, 'Check your email', `
+  ${flashHtml(flashGet(req))}
   <p>We sent a verification link to the email address you registered with.</p>
   <p>Click the link in the email to activate your account.</p>
-  <p style="margin-top:20px;">
-    <a href="/blog/resend-verification" class="auth-submit" style="display:inline-block;text-decoration:none;padding:6px 20px;">[ Resend verification email ]</a>
+  <p class="mt-20">
+    <a href="/blog/resend-verification" class="auth-submit link-button">[ Resend verification email ]</a>
   </p>
   <div class="auth-switch">
     <a href="/blog/login">[Back to Login]</a>
-  </div>
-</div>`));
+  </div>`));
 });
 
-router.get('/verify/:token', async (req, res) => {
-  const token = req.params.token;
-  if (!token) return res.redirect('/blog');
-
+router.get('/verify/:token', (req, res) => {
   const users = readData('users.json');
-  const idx   = users.findIndex(u => u.verificationToken === token);
+  const user  = users.find(u => u.verificationToken && u.verificationToken === req.params.token);
 
-  if (idx === -1) {
-    return res.send(page('Verification failed - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Verification failed</h2>
-  <div class="msg error">Invalid or expired verification link.</div>
-  <div class="auth-switch">
-    <a href="/blog/register">[Create a new account]</a><br>
-    <a href="/blog">[Back to blog]</a>
-  </div>
-</div>`));
+  const result = (title, kind, text, links) => res.send(authPage(req, title,
+    `${msgHtml(kind, text)}\n  <div class="auth-switch">${links}</div>`));
+
+  if (!user) {
+    return result('Verification failed', 'error', 'Invalid or expired verification link.',
+      '<a href="/blog/register">[Create a new account]</a><br><a href="/blog">[Back to blog]</a>');
   }
-
-  const user = users[idx];
   if (user.verified) {
-    return res.send(page('Already verified - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Already verified</h2>
-  <div class="msg success">Your email is already verified. You can log in.</div>
-  <div class="auth-switch">
-    <a href="/blog/login">[Go to Login]</a>
-  </div>
-</div>`));
+    return result('Already verified', 'success', 'Your email is already verified. You can log in.',
+      '<a href="/blog/login">[Go to Login]</a>');
+  }
+  if (Date.now() > new Date(user.verificationTokenExpiresAt).getTime()) {
+    return result('Link expired', 'error', 'This verification link has expired.',
+      '<a href="/blog/resend-verification">[Resend verification email]</a><br><a href="/blog">[Back to blog]</a>');
   }
 
-  const expiresAt = new Date(user.verificationTokenExpiresAt).getTime();
-  if (Date.now() > expiresAt) {
-    return res.send(page('Link expired - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Link expired</h2>
-  <div class="msg error">This verification link has expired.</div>
-  <div class="auth-switch">
-    <a href="/blog/resend-verification">[Resend verification email]</a><br>
-    <a href="/blog">[Back to blog]</a>
-  </div>
-</div>`));
-  }
-
-  users[idx].verified               = true;
-  users[idx].verificationToken      = null;
-  users[idx].verificationTokenExpiresAt = null;
+  user.verified                   = true;
+  user.verificationToken          = null;
+  user.verificationTokenExpiresAt = null;
   writeData('users.json', users);
 
-  res.send(page('Email verified - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Email verified!</h2>
-  <div class="msg success">Your email has been verified. You can now log in.</div>
-  <div class="auth-switch">
-    <a href="/blog/login">[Go to Login]</a>
-  </div>
-</div>`));
+  result('Email verified!', 'success', 'Your email has been verified. You can now log in.',
+    '<a href="/blog/login">[Go to Login]</a>');
 });
 
 // ── Resend verification email ─────────────────────────────────────────────────
 
 router.get('/resend-verification', (req, res) => {
-  const flash = flashGet(req);
-  res.send(page('Resend verification - NT:NH Blog', `
-${topNav(req)}
-<div class="auth-wrap">
-  <h2>Resend verification email</h2>
-  ${flashHtml(flash)}
+  res.send(authPage(req, 'Resend verification email', `
+  ${flashHtml(flashGet(req))}
   <form method="POST" action="/blog/resend-verification">${csrfField(req)}
     <div class="field-group">
       <label class="field-label" for="rv-email">Your email address</label>
@@ -313,13 +234,12 @@ ${topNav(req)}
   </form>
   <div class="auth-switch">
     <a href="/blog/login">[Back to Login]</a>
-  </div>
-</div>`));
+  </div>`));
 });
 
 // POST only: sending mail must go through CSRF + the auth rate limiter.
 router.post('/resend-verification', async (req, res) => {
-  const email = ((req.body && req.body.email) || '').trim().toLowerCase();
+  const email = field(req, 'email').toLowerCase();
   if (!email) return res.redirect('/blog/resend-verification');
 
   const users = readData('users.json');
@@ -327,22 +247,18 @@ router.post('/resend-verification', async (req, res) => {
 
   // Generic response either way - never reveal whether the account exists.
   if (!user || user.verified) {
-    flashSet(req, 'If an account exists for that email, a verification link has been sent. Already-verified accounts can simply log in.');
-    return res.redirect('/blog/verify-sent');
+    return flashRedirect(req, res, '/blog/verify-sent',
+      'If an account exists for that email, a verification link has been sent. Already-verified accounts can simply log in.');
   }
 
-  const verificationToken = crypto.randomBytes(32).toString('hex');
-  const idx = users.findIndex(u => u.id === user.id);
-  users[idx].verificationToken           = verificationToken;
-  users[idx].verificationTokenExpiresAt  = new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * 3600000).toISOString();
+  user.verificationToken          = newToken();
+  user.verificationTokenExpiresAt = verificationExpiry();
   writeData('users.json', users);
 
-  const sent = await sendVerificationEmail(email, verificationToken);
-  if (sent) {
-    flashSet(req, 'Verification email sent! Check your inbox.');
-  } else {
-    flashSet(req, 'Error: Could not send verification email. Please try again later.');
-  }
+  const sent = await sendVerificationEmail(email, user.verificationToken);
+  flashSet(req, sent
+    ? 'Verification email sent! Check your inbox.'
+    : 'Error: Could not send verification email. Please try again later.');
   res.redirect('/blog/verify-sent');
 });
 
