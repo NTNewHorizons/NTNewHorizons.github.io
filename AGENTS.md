@@ -26,7 +26,7 @@ npm test                               # just echoes "Error: no test specified" 
 | `styles/` | `shared-styles.css` global (incl. utility classes such as `.text-orange`, `.justify-center`, `.section-compact` at the end); `{page}-styles.css` per page; `blog-styles.css` for `/blog`. |
 | `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, dismissible banners; in-page links scroll natively via CSS `scroll-behavior`/`scroll-margin-top`). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
 | `resources/` | Gitignored (but favicon, screenshots, background videos are tracked). Blog uploads go to `resources/blog-uploads/`. `hero-title.png` / `blackhole_poster.jpg` exist only on the server. |
-| `blog-data/` | JSON flat files, all gitignored; blocked from static access. |
+| `blog-data/` | JSON flat files (+ `migrations.json`, comment backup), whole folder gitignored; never served. |
 
 No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict CSP works. Keep it that way: put behaviour in `scripts/` and styles in `styles/`.
 
@@ -72,7 +72,7 @@ No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict
 
 Other notes:
 - **Session** - shares `express-session` with main Express app.
-- **Storage** - JSON flat files in `blog-data/` (`posts.json`, `admins.json`, `users.json`, `comments.json`), all gitignored. Comments are keyed by **post id** (`{ [postId]: Comment[] }`), so renaming a slug never touches them; `blog/data.js` migrates old slug-keyed threads at startup. Deleting a post deletes its thread.
+- **Storage** - JSON flat files in `blog-data/` (`posts.json`, `admins.json`, `users.json`, `comments.json`), all gitignored. Comments are keyed by **post id** (`{ [postId]: Comment[] }`), so renaming a slug never touches them; deleting a post deletes its thread. Older slug-keyed data is converted **once** at startup by `blog/data.js`: the original is kept as `blog-data/comments.slug-keyed.bak.json`, `blog-data/migrations.json` records that it ran, and threads whose slug matched no post are kept as `legacy:<slug>` (never displayed). To roll back to slug-keyed code, restore `comments.json` from that backup. Writes go through a temp file + rename (atomic).
 - Flash messages are plain text (escaped); an `Error`/`Info` prefix picks the colour.
 - Blog posts are Markdown, rendered via `marked`. Cover image URLs must be http(s) or a `/` path (checked on save and in the editor preview).
 - Auth: email + bcryptjs. Admin panel at `/blog/admin`. Email verification via Resend (optional; without Resend, accounts are stored unverified and an admin must set `verified: true` in `users.json` - there is no UI for it; the admin users tab marks unverified accounts).
