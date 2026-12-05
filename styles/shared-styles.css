@@ -107,10 +107,6 @@ body {
   min-height: 100vh;
 }
 
-/* Typography */
-.font-mono { font-family: 'JetBrains Mono', monospace; }
-.font-head { font-family: 'Chakra Petch', sans-serif; }
-
 /* Background grid */
 .bg-grid::before {
   content: '';
@@ -141,26 +137,6 @@ body {
   opacity: 0.4;
 }
 
-/* Glow orbs */
-.orb {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(80px);
-  pointer-events: none;
-  z-index: 0;
-  animation: orbPulse 8s ease-in-out infinite;
-}
-.orb-1 { width: 500px; height: 500px; top: -100px; right: -100px; background: rgba(255,34,0,0.10); animation-delay: 0s; }
-.orb-2 { width: 600px; height: 600px; bottom: -150px; left: -150px; background: rgba(255,106,0,0.08); animation-delay: -3s; }
-.orb-3 { width: 400px; height: 400px; top: 40%; left: 30%; background: rgba(255,204,0,0.06); animation-delay: -5s; }
-
-@keyframes orbPulse {
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50%       { opacity: 1;   transform: scale(1.1); }
-}
-
-
-
 /* Nav */
 .nav-bar {
   position: fixed;
@@ -183,13 +159,6 @@ body {
 
 body {
   padding-top: 76px;
-}
-
-.nav-logo {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
 }
 
 .nav-logo-icon {
@@ -296,12 +265,6 @@ body {
   border: 1px solid;
 }
 
-.tag-cyan   { color: var(--orange);  background: rgba(255,106,0,0.10);  border-color: rgba(255,106,0,0.35); }
-.tag-amber  { color: var(--yellow);  background: rgba(255,204,0,0.08);  border-color: rgba(255,204,0,0.30); }
-.tag-red    { color: var(--red);     background: rgba(255,34,0,0.10);   border-color: rgba(255,34,0,0.35); }
-.tag-purple { color: var(--yellow); background: rgba(255,204,0,0.08);  border-color: rgba(255,204,0,0.30); }
-.tag-green  { color: var(--yellow);  background: rgba(255,204,0,0.08);  border-color: rgba(255,204,0,0.30); }
-
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -366,11 +329,9 @@ body {
   letter-spacing: -0.01em;
 }
 
-.section-title-sm { font-size: 1.5rem; }
-
 @media (max-width: 640px) {
   .section-title { font-size: 1.6rem; }
-  .section-title-sm { font-size: 1.3rem; }
+
 }
 
 /* Divider */
@@ -801,16 +762,6 @@ body {
   text-decoration: underline;
 }
 
-.announcement-sep {
-  color: var(--border);
-  font-size: 0.7rem;
-}
-
-.announcement-coming {
-  opacity: 0.6;
-  font-size: 0.72rem;
-}
-
 .announcement-close {
   position: absolute;
   right: 0.75rem;
@@ -854,3 +805,41 @@ body {
     padding: 0.4rem 0.6rem;
   }
 }
+
+/* ═══ Utilities (formerly inline styles in views) ═══
+   !important on purpose: these replace inline style="" attributes, which beat
+   any stylesheet rule. Page stylesheets load after this file, so without it
+   rules like `.code-note i` or `.journal-wrap` would win instead. */
+.text-orange   { color: var(--orange) !important; }
+.text-bright   { color: var(--text-bright) !important; }
+.text-green    { color: #4ade80 !important; }
+.text-sm       { font-size: 0.8rem !important; }
+.mono-yellow   { color: var(--yellow) !important; font-family: 'JetBrains Mono', monospace !important; }
+.no-underline  { text-decoration: none !important; }
+.justify-center { justify-content: center !important; }
+.mb-075        { margin-bottom: 0.75rem !important; }
+.mb-3          { margin-bottom: 3rem !important; }
+.section-compact { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+.section-sub   { margin-top: 0.75rem !important; color: var(--text-mid) !important; }
+.section-intro {
+  margin-top: 0.75rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: 540px !important;
+  color: var(--text-mid) !important;
+  line-height: 1.65 !important;
+}
+.icon-btn-lg   { width: 48px !important; height: 48px !important; font-size: 1.1rem !important; }
+.nav-logo-img  { width: 24px !important; height: 24px !important; }
+.nav-links a.active { color: var(--orange); }
+.footer-link   { color: var(--text-mid) !important; text-decoration: underline !important; }
+.journal-wrap-top { padding-top: 6rem !important; }
+/* Keep chapter / section anchors clear of the fixed nav bar. */
+.journal-wrap [id] { scroll-margin-top: 96px; }
+
+/* Small link cards ("Other" section on the home page) */
+.extra-card       { padding: 1.25rem; }
+.extra-card-head  { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+.extra-card-icon  { color: var(--orange); font-size: 1.3rem; }
+.extra-card-title { color: var(--text-bright); font-family: 'Chakra Petch', sans-serif; }
+.extra-card-desc  { font-size: 0.875rem; color: var(--text-mid); margin: 0; line-height: 1.55; }

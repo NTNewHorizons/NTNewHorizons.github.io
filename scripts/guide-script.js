@@ -1,19 +1,4 @@
-// Set footer year
-document.getElementById('currentYear').textContent = new Date().getFullYear();
-
-// ─── Scroll reveal ───
-const revealObs = new IntersectionObserver(
-  entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('visible');
-        revealObs.unobserve(e.target);
-      }
-    });
-  },
-  { threshold: 0.08, rootMargin: '0px 0px -50px 0px' }
-);
-document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+// Guide page: install-method tabs and FAQ accordion (reveal/scroll: site.js).
 
 // ─── Install method tabs ───
 const tabs   = document.querySelectorAll('.dl-tab');

@@ -1,33 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Downloads - Nuclear Tech: New Horizons</title>
-  <meta name="description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
-  <link rel="icon" type="image/x-icon" href="resources/favicon.ico">
-
-  <!-- Open Graph / Social embed -->
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Downloads - Nuclear Tech: New Horizons">
-  <meta property="og:description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
-  <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-  <meta property="og:url" content="https://ntnewhorizons.com/download">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Downloads - Nuclear Tech: New Horizons">
-  <meta name="twitter:description" content="Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.">
-  <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-
-  <!-- Font Awesome -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <!-- Marked.js -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="styles/shared-styles.css">
-  <link rel="stylesheet" href="styles/download-styles.css">
-</head>
+<%- include('partials/head', {
+  title: 'Downloads - Nuclear Tech: New Horizons',
+  description: 'Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.',
+  path: '/download',
+  styles: ['/styles/download-styles.css']
+}) -%>
 <body class="bg-grid scanlines">
 
   <!-- Black hole background -->
@@ -160,7 +136,7 @@
     </section>
   </main>
 
-  <%- include('partials/footer', { scripts: ['scripts/download-script.js', 'scripts/webmcp.js'] }) %>
+  <%- include('partials/footer', { scripts: ['https://cdn.jsdelivr.net/npm/marked@9/marked.min.js', '/scripts/download-script.js'] }) %>
 
 </body>
 </html>

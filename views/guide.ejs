@@ -1,35 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Getting Started - Nuclear Tech: New Horizons</title>
-  <meta name="description" content="Learn how to install and start playing Nuclear Tech: New Horizons. Step-by-step guides for every launcher - CurseForge, Prism, Modrinth, and more.">
-  <link rel="icon" type="image/x-icon" href="resources/favicon.ico">
-
-  <!-- Open Graph / Social embed -->
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Getting Started - Nuclear Tech: New Horizons">
-  <meta property="og:description" content="Learn how to install and start playing Nuclear Tech: New Horizons. Step-by-step guides for every launcher - CurseForge, Prism, Modrinth, and more.">
-  <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-  <meta property="og:url" content="https://ntnewhorizons.com/guide">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Getting Started - Nuclear Tech: New Horizons">
-  <meta name="twitter:description" content="Learn how to install and start playing Nuclear Tech: New Horizons. Step-by-step guides for every launcher - CurseForge, Prism, Modrinth, and more.">
-  <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-
-  <!-- Font Awesome -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="styles/shared-styles.css">
-  <link rel="stylesheet" href="styles/guide-styles.css">
-</head>
+<%- include('partials/head', {
+  title: 'Getting Started - Nuclear Tech: New Horizons',
+  description: 'Learn how to install and start playing Nuclear Tech: New Horizons. Step-by-step guides for every launcher - CurseForge, Prism, Modrinth, and more.',
+  path: '/guide',
+  styles: ['/styles/guide-styles.css']
+}) -%>
 <body class="bg-grid scanlines">
-
-  <!-- Background orbs -->
-
 
   <%- include('partials/header', { currentPage: 'guide' }) %>
 
@@ -38,7 +13,7 @@
 
     <!-- ─── Hero ─── -->
     <div class="guide-hero">
-      <p class="section-label" style="justify-content:center;margin-bottom:0.75rem;">Documentation</p>
+      <p class="section-label justify-center mb-075">Documentation</p>
       <h1 class="guide-hero-title">Getting Started</h1>
       <p class="guide-hero-sub">
         Everything you need to go from zero to a running factory - finding the community,
@@ -143,7 +118,7 @@
         </div>
       </section>
 
-      <div class="divider" style="margin-bottom:3rem;"></div>
+      <div class="divider mb-3"></div>
 
       <!-- ═══ SECTION 2 - Requirements ═══ -->
       <section id="requirements" class="guide-section reveal">
@@ -196,7 +171,7 @@
         </div>
       </section>
 
-      <div class="divider" style="margin-bottom:3rem;"></div>
+      <div class="divider mb-3"></div>
 
       <!-- ═══ SECTION 3 - Install ═══ -->
       <section id="install" class="guide-section reveal">
@@ -240,7 +215,7 @@
               Prism Launcher is free, open-source, and supports all major archive formats including
               MMC/Prism, CurseForge, and Modrinth packs. Use the <strong>MMC_Prism</strong> archive for
               best compatibility. Download Prism at
-              <a href="https://prismlauncher.org" target="_blank" rel="noopener noreferrer" style="color:#4ade80;">prismlauncher.org</a>.
+              <a class="text-green" href="https://prismlauncher.org" target="_blank" rel="noopener noreferrer">prismlauncher.org</a>.
             </div>
           </div>
 
@@ -502,14 +477,14 @@
                 <p class="step-title">Locate Your .minecraft Folder</p>
                 <p class="step-desc">Open your launcher and find the game directory, or navigate manually:</p>
                 <div class="code-note" style="flex-direction:column;gap:0.35rem;">
-                  <div><i class="fab fa-windows" style="color:#4fc3f7;"></i>&nbsp;&nbsp;Windows:
-                    <span style="color:var(--yellow);font-family:'JetBrains Mono',monospace;">%APPDATA%\.minecraft</span>
+                  <div><i class="fab fa-windows os-windows"></i>&nbsp;&nbsp;Windows:
+                    <span class="mono-yellow">%APPDATA%\.minecraft</span>
                   </div>
-                  <div><i class="fab fa-apple" style="color:#aaa;"></i>&nbsp;&nbsp;macOS:
-                    <span style="color:var(--yellow);font-family:'JetBrains Mono',monospace;">~/Library/Application Support/minecraft</span>
+                  <div><i class="fab fa-apple os-macos"></i>&nbsp;&nbsp;macOS:
+                    <span class="mono-yellow">~/Library/Application Support/minecraft</span>
                   </div>
-                  <div><i class="fab fa-linux" style="color:#4ade80;"></i>&nbsp;&nbsp;Linux:
-                    <span style="color:var(--yellow);font-family:'JetBrains Mono',monospace;">~/.minecraft</span>
+                  <div><i class="fab fa-linux os-linux"></i>&nbsp;&nbsp;Linux:
+                    <span class="mono-yellow">~/.minecraft</span>
                   </div>
                 </div>
                 <p class="step-desc" style="margin-top:0.5rem;">
@@ -532,7 +507,7 @@
                   <i class="fas fa-circle-exclamation"></i>
                   <div class="code-note-text">
                     Do <strong>not</strong> put everything inside a subfolder. The contents of the ZIP go <em>directly</em> into
-                    <span style="color:var(--yellow);font-family:'JetBrains Mono',monospace;">.minecraft</span>, not into a nested folder inside it.
+                    <span class="mono-yellow">.minecraft</span>, not into a nested folder inside it.
                   </div>
                 </div>
               </div>
@@ -552,7 +527,7 @@
         </div>
       </section>
 
-      <div class="divider" style="margin-bottom:3rem;"></div>
+      <div class="divider mb-3"></div>
 
       <!-- ═══ SECTION 4 - Launcher Comparison ═══ -->
       <section id="launchers" class="guide-section reveal">
@@ -585,44 +560,44 @@
                   <span class="pill pill-purple">Modrinth</span>
                 </td>
                 <td><span class="pill pill-amber">Required</span></td>
-                <td style="font-size:0.8rem;">Open-source. Supports all three import formats. MMC_Prism preferred.
-                  Does <strong style="color:var(--text-bright);">not</strong> support Native.</td>
+                <td class="text-sm">Open-source. Supports all three import formats. MMC_Prism preferred.
+                  Does <strong class="text-bright">not</strong> support Native.</td>
               </tr>
               <tr>
                 <td>MultiMC</td>
                 <td><span class="pill pill-green">MMC_Prism</span></td>
                 <td><span class="pill pill-amber">Required</span></td>
-                <td style="font-size:0.8rem;">Prism is a fork of MMC. Both support the same archive format.</td>
+                <td class="text-sm">Prism is a fork of MMC. Both support the same archive format.</td>
               </tr>
               <tr>
                 <td>CurseForge App</td>
                 <td><span class="pill pill-orange">CurseForge</span></td>
                 <td><span class="pill pill-amber">Required</span></td>
-                <td style="font-size:0.8rem;">Import via the Import button on the My Modpacks page.</td>
+                <td class="text-sm">Import via the Import button on the My Modpacks page.</td>
               </tr>
               <tr>
                 <td>Modrinth App</td>
                 <td><span class="pill pill-purple">Modrinth</span></td>
                 <td><span class="pill pill-amber">Required</span></td>
-                <td style="font-size:0.8rem;">Import the .mrpack file via the + button.</td>
+                <td class="text-sm">Import the .mrpack file via the + button.</td>
               </tr>
               <tr>
                 <td>Technic Launcher</td>
                 <td><span class="pill pill-green">Technic</span></td>
                 <td><span class="pill pill-amber">Required</span></td>
-                <td style="font-size:0.8rem;">Install directly from the <a href="https://www.technicpack.net/modpack/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">NT:NH Technic page</a>. No archive download needed.</td>
+                <td class="text-sm">Install directly from the <a class="text-orange" href="https://www.technicpack.net/modpack/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer">NT:NH Technic page</a>. No archive download needed.</td>
               </tr>
               <tr>
                 <td>KLauncher / TLauncher / Legacy Launcher</td>
                 <td><span class="pill pill-blue">Native</span></td>
                 <td><span class="pill pill-green">Not Required</span></td>
-                <td style="font-size:0.8rem;">Extract the Native ZIP into your .minecraft directory manually.</td>
+                <td class="text-sm">Extract the Native ZIP into your .minecraft directory manually.</td>
               </tr>
               <tr>
                 <td>Any other launcher</td>
                 <td><span class="pill pill-blue">Native</span></td>
                 <td style="font-size:0.8rem;color:var(--text-muted);">Varies</td>
-                <td style="font-size:0.8rem;">The Native method works universally for any launcher not listed here.</td>
+                <td class="text-sm">The Native method works universally for any launcher not listed here.</td>
               </tr>
             </tbody>
           </table>
@@ -635,12 +610,12 @@
             Prism is free, open-source, and runs on Windows, macOS, and Linux. It bundles its own Java,
             handles RAM settings per-instance, and can import CurseForge, MMC/Prism, and Modrinth archives.
             If you don't have a preference,
-            <a href="https://prismlauncher.org/download/" target="_blank" rel="noopener noreferrer" style="color:#4ade80;">start here</a>.
+            <a class="text-green" href="https://prismlauncher.org/download/" target="_blank" rel="noopener noreferrer">start here</a>.
           </div>
         </div>
       </section>
 
-      <div class="divider" style="margin-bottom:3rem;"></div>
+      <div class="divider mb-3"></div>
 
       <!-- ═══ SECTION 5 - FAQ ═══ -->
       <section id="faq" class="guide-section reveal">
@@ -757,7 +732,7 @@
       <!-- ═══ CTA ═══ -->
       <div class="reveal" style="text-align:center;margin-top:2rem;">
         <div class="divider" style="margin-bottom:2.5rem;"></div>
-        <p class="section-label" style="justify-content:center;margin-bottom:0.75rem;">Ready?</p>
+        <p class="section-label justify-center mb-075">Ready?</p>
         <h2 class="cta-title">
           Start Playing
         </h2>
@@ -780,7 +755,7 @@
     </div>
   </main>
 
-  <%- include('partials/footer', { scripts: ['scripts/guide-script.js', 'scripts/webmcp.js'] }) %>
+  <%- include('partials/footer', { scripts: ['/scripts/guide-script.js'] }) %>
 
 </body>
 </html>

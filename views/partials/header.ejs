@@ -20,11 +20,12 @@
       { href: '#faq', label: 'FAQ' },
     ],
     about: [
-      { href: '#ch1', label: 'I. The Beginning' },
-      { href: '#ch2', label: 'II. Generations' },
-      { href: '#ch3', label: 'III. Burnout' },
-      { href: '#ch4', label: 'IV. Philosophy' },
-      { href: '#ch5', label: 'V. Today' },
+      { href: '#ch1', label: 'I. Back to the Past' },
+      { href: '#ch2', label: 'II. The Find' },
+      { href: '#ch3', label: 'III. Silver Age' },
+      { href: '#ch4', label: 'IV. Burnout & Revival' },
+      { href: '#ch5', label: 'V. What I Believe' },
+      { href: '#ch6', label: 'VI. Today' },
     ],
   };
   const links = menuLinks[currentPage] || [];
@@ -32,19 +33,19 @@
 <header>
   <nav class="nav-bar">
     <button class="nav-logo-btn" id="hamburgerToggle" style="flex:1;" aria-label="Open page menu">
-      <div class="nav-logo-icon"><img src="resources/favicon.ico" alt="NT:NH Logo" style="width: 24px; height: 24px;"></div>
+      <div class="nav-logo-icon"><img class="nav-logo-img" src="/resources/favicon.ico" alt="NT:NH Logo"></div>
       <span class="nav-logo-text">NT:NH</span>
     </button>
 
     <ul class="nav-links">
-      <li><a href="/" <%= currentPage === 'index' ? 'style="color:var(--orange);"' : '' %>>Home</a></li>
+      <li><a href="/" class="<%= currentPage === 'index' ? 'active' : '' %>">Home</a></li>
       <li><a href="/#features">Features</a></li>
-      <li><a href="/download" <%= currentPage === 'download' ? 'style="color:var(--orange);"' : '' %>>Downloads</a></li>
-      <li><a href="/guide" <%= currentPage === 'guide' ? 'style="color:var(--orange);"' : '' %>>Guide</a></li>
-      <li><a href="https://ntnewhorizons.com/blog">Blog</a></li>
+      <li><a href="/download" class="<%= currentPage === 'download' ? 'active' : '' %>">Downloads</a></li>
+      <li><a href="/guide" class="<%= currentPage === 'guide' ? 'active' : '' %>">Guide</a></li>
+      <li><a href="/blog">Blog</a></li>
       <li><a href="https://status.ntnewhorizons.com">Status</a></li>
       <li><a href="/#other">Other</a></li>
-      <li><a href="/about" <%= currentPage === 'about' ? 'style="color:var(--orange);"' : '' %>>About</a></li>
+      <li><a href="/about" class="<%= currentPage === 'about' ? 'active' : '' %>">About</a></li>
     </ul>
 
     <div class="nav-icons" style="flex:1;justify-content:flex-end;">
@@ -89,7 +90,7 @@
     <a href="/" class="hamburger-global-link">Home</a>
     <a href="/download" class="hamburger-global-link">Downloads</a>
     <a href="/guide" class="hamburger-global-link">Guide</a>
-    <a href="https://ntnewhorizons.com/blog" class="hamburger-global-link">Blog</a>
+    <a href="/blog" class="hamburger-global-link">Blog</a>
     <a href="https://status.ntnewhorizons.com" class="hamburger-global-link">Status</a>
     <a href="/about" class="hamburger-global-link">About</a>
   </div>
@@ -104,4 +105,4 @@
   <% } %>
 </nav>
 
-<script src="scripts/header-script.js"></script>
+<script src="/scripts/header-script.js"></script>

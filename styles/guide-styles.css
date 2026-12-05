@@ -377,6 +377,9 @@
 }
 
 .code-note i { color: var(--yellow); margin-top: 0.05rem; flex-shrink: 0; }
+.code-note i.os-windows { color: #4fc3f7; }
+.code-note i.os-macos   { color: #aaa; }
+.code-note i.os-linux   { color: #4ade80; }
 
 /* Inline pills */
 .pill {

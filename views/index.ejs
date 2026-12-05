@@ -1,33 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nuclear Tech: New Horizons - NTM Modpack | Minecraft 1.7.10</title>
-  <meta name="description" content="A free, progressive questing modpack for Minecraft 1.7.10. Discover HBM's Nuclear Tech Mod through 300+ quests, factories, reactors, and space exploration.">
-  <meta name="keywords" content="HBM nuclear tech modpack, NTM modpack 1.7.10, nuclear minecraft modpack, Nuclear Tech New Horizons, NTNH, HBM NTM modpack">
-  <link rel="icon" type="image/x-icon" href="resources/favicon.ico">
-
-  <!-- Open Graph / Social embed -->
-  <meta property="og:site_name" content="Nuclear Tech: New Horizons">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Nuclear Tech: New Horizons - NTM Modpack | Minecraft 1.7.10">
-  <meta property="og:description" content="A free, progressive questing modpack for Minecraft 1.7.10. Discover HBM's Nuclear Tech Mod through 300+ quests, factories, reactors, and space exploration.">
-  <meta property="og:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-  <meta property="og:url" content="https://ntnewhorizons.com">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Nuclear Tech: New Horizons - NTM Modpack | Minecraft 1.7.10">
-  <meta name="twitter:description" content="A free, progressive questing modpack for Minecraft 1.7.10. Discover HBM's Nuclear Tech Mod through 300+ quests, factories, reactors, and space exploration.">
-  <meta name="twitter:image" content="https://ntnewhorizons.com/resources/favicon.ico">
-
-  <!-- Font Awesome -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="styles/shared-styles.css">
-  <link rel="stylesheet" href="styles/index-styles.css">
-</head>
+<%- include('partials/head', {
+  title: 'Nuclear Tech: New Horizons - NTM Modpack | Minecraft 1.7.10',
+  description: "A free, progressive questing modpack for Minecraft 1.7.10. Discover HBM's Nuclear Tech Mod through 300+ quests, factories, reactors, and space exploration.",
+  path: '/',
+  styles: ['/styles/index-styles.css'],
+  keywords: 'HBM nuclear tech modpack, NTM modpack 1.7.10, nuclear minecraft modpack, Nuclear Tech New Horizons, NTNH, HBM NTM modpack',
+  fonts: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap'
+}) -%>
 <body class="bg-grid scanlines">
 
   <!-- Black hole background -->
@@ -43,123 +21,7 @@
     <div id="ytBgPlayer"></div>
   </div>
 
-  <script>
-  (function() {
-    var VIDEOS = ['blackhole', 'a9n6abjdiKI', 'wMe3Qcc5_Ns'];
-    var currentIdx = -1;
-    var ytPlayer = null, ytReady = false;
-    var bhVideo = document.getElementById('blackholeVideo');
-    var bhBg = document.getElementById('blackholeContainer');
-    var ytBg = document.getElementById('youtubeBg');
-    var busy = false;
-
-    function pickNext() {
-      var pool = [];
-      for (var i = 0; i < VIDEOS.length; i++) {
-        if (i !== currentIdx) pool.push(i);
-      }
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function showBg(idx) {
-      if (idx === currentIdx || busy) return;
-      busy = true;
-      var prev = currentIdx;
-      currentIdx = idx;
-
-      if (prev !== -1) {
-        var prevEl = VIDEOS[prev] === 'blackhole' ? bhBg : ytBg;
-        prevEl.classList.remove('bg-active');
-        if (VIDEOS[prev] !== 'blackhole' && ytPlayer && ytPlayer.pauseVideo) {
-          ytPlayer.pauseVideo();
-        }
-      }
-
-      setTimeout(function() {
-        if (VIDEOS[idx] === 'blackhole') {
-          bhVideo.currentTime = 0;
-          bhVideo.play();
-          bhBg.classList.add('bg-active');
-        } else if (ytReady && ytPlayer && ytPlayer.loadVideoById) {
-          ytPlayer.loadVideoById(VIDEOS[idx]);
-          ytBg.classList.add('bg-active');
-        } else {
-          currentIdx = 0;
-          bhVideo.currentTime = 0;
-          bhVideo.play();
-          bhBg.classList.add('bg-active');
-        }
-        busy = false;
-      }, 800);
-    }
-
-    function nextBg() { showBg(pickNext()); }
-
-    // Crossfade ~2.5s before video ends (not after)
-    var bhSeekFired = false;
-    bhVideo.addEventListener('timeupdate', function() {
-      if (bhSeekFired) return;
-      if (bhVideo.duration && bhVideo.duration - bhVideo.currentTime < 2.5) {
-        bhSeekFired = true;
-        nextBg();
-      }
-    });
-    bhVideo.addEventListener('ended', function() {
-      if (!bhSeekFired) nextBg();
-      bhSeekFired = false;
-    });
-    bhVideo.addEventListener('playing', function() {
-      bhSeekFired = false;
-    });
-
-    function onYtState(e) {
-      if (e.data === YT.PlayerState.PLAYING) {
-        // Poll current time to crossfade before YT video ends
-        var ytCheck = setInterval(function() {
-          if (!ytPlayer || !ytPlayer.getDuration || !ytPlayer.getCurrentTime) return;
-          var dur = ytPlayer.getDuration();
-          var cur = ytPlayer.getCurrentTime();
-          if (dur && dur - cur < 2.5) {
-            clearInterval(ytCheck);
-            nextBg();
-          }
-        }, 250);
-      }
-      if (e.data === YT.PlayerState.ENDED) {
-        // Safety: if we somehow missed the window
-        nextBg();
-      }
-    }
-
-    function initYt() {
-      if (typeof YT === 'undefined' || typeof YT.Player === 'undefined') {
-        setTimeout(initYt, 300);
-        return;
-      }
-      ytPlayer = new YT.Player('ytBgPlayer', {
-        videoId: 'a9n6abjdiKI',
-        playerVars: {
-          autoplay: 0, mute: 1, controls: 0,
-          modestbranding: 1, rel: 0,
-          iv_load_policy: 3, disablekb: 1, fs: 0,
-          playsinline: 1, cc_load_policy: 0
-        },
-        events: {
-          onReady: function() { ytReady = true; },
-          onStateChange: onYtState
-        }
-      });
-    }
-    initYt();
-
-    setTimeout(function() {
-      currentIdx = 0;
-      bhVideo.currentTime = 0;
-      bhVideo.play();
-      bhBg.classList.add('bg-active');
-    }, 300);
-  })();
-  </script>
+  <script src="/scripts/index-background.js"></script>
 
   <%- include('partials/header', { currentPage: 'index' }) %>
 
@@ -220,67 +82,67 @@
     <section id="features" class="section">
       <div class="section-inner">
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">Features</p>
+          <p class="section-label justify-center">Features</p>
           <h2 class="section-title">What's in the pack</h2>
           <p style="margin-top:1rem;color:var(--text-mid);max-width:580px;margin-left:auto;margin-right:auto;line-height:1.65;">
-            NT:NH started as a tiny pack for a few friends, then somehow grew into a whole community, a mountain of mods, and a lot of ideas we couldn't leave alone. Turns out we don't have much of a self-control button :D <a href="/about" style="color:var(--orange);">Here's how it happened.</a>
+            NT:NH started as a tiny pack for a few friends, then somehow grew into a whole community, a mountain of mods, and a lot of ideas we couldn't leave alone. Turns out we don't have much of a self-control button :D <a class="text-orange" href="/about">Here's how it happened.</a>
           </p>
         </div>
 
         <div class="features-grid reveal" style="transition-delay:0.1s">
 
-          <div class="card reveal-child">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-scroll"></i></div>
             <p class="feature-title">300+ quests</p>
             <p class="feature-desc">The quest book walks you from flint tools to interstellar engineering and explains how things work, but there's plenty it doesn't tell you. Hidden lore, secret items, stuff we won't spoil here.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.06s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-code-branch"></i></div>
             <p class="feature-title">Custom NTM Fork</p>
             <p class="feature-desc">We edit the mods themselves: new machines, tweaked recipes, bug fixes, silly easter eggs. Useful stuff, stupid stuff, whatever we feel like.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.12s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-industry"></i></div>
             <p class="feature-title">It's About Factories</p>
             <p class="feature-desc">Forget "the mod with the nukes" - most of NTM is factory building: ore processing chains, oil refining, nuclear fuel cycles. And somewhere out in the world, a story is waiting.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.18s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-bullseye"></i></div>
             <p class="feature-title">For Newcomers &amp; Veterans</p>
             <p class="feature-desc">New to NTM? The quest book explains everything step by step. Been around a while? We've reworked mechanics, raised the difficulty, and added new machines to play around with in your factory.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.24s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-calendar-check"></i></div>
             <p class="feature-title">Regular Updates</p>
             <p class="feature-desc">We aim for monthly updates, but sometimes we wait for HBM's next update or take the time to get a release right. Either way, we're always building, fixing, and adding things with the community.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.30s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-globe"></i></div>
             <p class="feature-title">Multilingual via Crowdin</p>
             <p class="feature-desc">20+ languages through Crowdin. Not perfect everywhere, but the quest book and UI work in your language for most people.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.36s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-fire"></i></div>
             <p class="feature-title">Serious &amp; Silly</p>
             <p class="feature-desc">Half serious progression and lore, half figuring out where to hide the next dumb easter egg. Both halves get updates.</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.42s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-comments"></i></div>
             <p class="feature-title">Friendly Community</p>
             <p class="feature-desc">Ask questions, show off builds, report bugs or just hang out. The devs actually read it. We don't bite. (The glyphids do.)</p>
           </div>
 
-          <div class="card reveal-child" style="transition-delay:0.48s">
+          <div class="card">
             <div class="feature-icon"><i class="fas fa-server"></i></div>
             <p class="feature-title">Official Servers</p>
-            <p class="feature-desc">Two servers running right now: <strong style="color:var(--text-bright);">Balefire</strong> (friendly SMP) and <strong style="color:var(--text-bright);">Digamma</strong> (full anarchy). Something for every playstyle.</p>
+            <p class="feature-desc">Two servers running right now: <strong class="text-bright">Balefire</strong> (friendly SMP) and <strong class="text-bright">Digamma</strong> (full anarchy). Something for every playstyle.</p>
           </div>
 
         </div>
@@ -290,13 +152,13 @@
     <div class="divider"></div>
 
     <!-- ═══ MODDEX REVIEWS ═══ -->
-    <section id="moddex-reviews" class="section reviews-section" style="padding-top:4rem;padding-bottom:4rem;">
+    <section id="moddex-reviews" class="section reviews-section section-compact">
       <div class="section-inner">
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">Community Feedback</p>
+          <p class="section-label justify-center">Community Feedback</p>
           <h2 class="section-title">What Players Are Saying</h2>
-          <p style="margin-top:0.75rem;color:var(--text-mid);max-width:540px;margin-left:auto;margin-right:auto;line-height:1.65;">
-            Reviews from <a href="https://moddex.gg/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">ModDex</a> - the good ones, anyway.
+          <p class="section-intro">
+            Reviews from <a class="text-orange" href="https://moddex.gg/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer">ModDex</a> - the good ones, anyway.
           </p>
         </div>
 
@@ -315,12 +177,12 @@
     <div class="divider"></div>
 
     <!-- ═══ SCREENSHOT SLIDER ═══ -->
-    <section id="screenshots" class="section" style="padding-top:4rem;padding-bottom:4rem;">
+    <section id="screenshots" class="section section-compact">
       <div class="section-inner">
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">In-Game Screenshots</p>
+          <p class="section-label justify-center">In-Game Screenshots</p>
           <h2 class="section-title">See It In Action</h2>
-          <p style="margin-top:0.75rem;color:var(--text-mid);">
+          <p class="section-sub">
             These are screenshots from the game! Bet you’ll like ’em.
           </p>
         </div>
@@ -373,9 +235,9 @@
       <div class="section-inner">
 
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;margin-bottom:0.75rem;">Official Teaser</p>
+          <p class="section-label justify-center mb-075">Official Teaser</p>
           <h2 class="section-title">Watch the Teaser</h2>
-          <p style="margin-top:0.75rem;color:var(--text-mid);">
+          <p class="section-sub">
             This trailer is lowkey peam, check it out!
           </p>
         </div>
@@ -415,10 +277,10 @@
 
 
     <!-- ═══ DOWNLOAD ═══ -->
-    <section id="download" class="section" style="padding-top:4rem;padding-bottom:4rem;">
+    <section id="download" class="section section-compact">
       <div class="section-inner">
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">Get the pack</p>
+          <p class="section-label justify-center">Get the pack</p>
           <h2 class="section-title">Download and Play</h2>
         </div>
 
@@ -504,9 +366,9 @@
       <div class="section-inner">
 
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">Keep the reactor running</p>
+          <p class="section-label justify-center">Keep the reactor running</p>
           <h2 class="section-title">Support the Project</h2>
-          <p style="margin-top:0.75rem;color:var(--text-mid);max-width:540px;margin-left:auto;margin-right:auto;line-height:1.65;">
+          <p class="section-intro">
             NT:NH is free and always will be. Every update, every quest, every line of code -
             built by volunteers in their spare time, for the love of the mod.
           </p>
@@ -592,69 +454,69 @@
 
         <div class="support-alt reveal" style="transition-delay:0.2s;">
           <p>Not in a position to donate? That's completely fine.</p>
-          <p>The best support you can give is sharing the modpack, posting in our <a href="https://discord.gg/wtNVzeE5QB" style="color:var(--orange);text-decoration:none;" target="_blank" rel="noopener noreferrer">Discord</a>, or leaving a review on <a href="https://moddex.gg/modpack/ntnewhorizons" style="color:var(--orange);text-decoration:none;" target="_blank" rel="noopener noreferrer">ModDex</a>.</p>
+          <p>The best support you can give is sharing the modpack, posting in our <a class="text-orange no-underline" href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer">Discord</a>, or leaving a review on <a class="text-orange no-underline" href="https://moddex.gg/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer">ModDex</a>.</p>
         </div>
 
       </div>
     </section>
 
     <!-- ═══ OTHER ═══ -->
-    <section id="other" class="section" style="padding-top:4rem;padding-bottom:4rem;">
+    <section id="other" class="section section-compact">
       <div class="section-inner">
         <div class="section-header reveal">
-          <p class="section-label" style="justify-content:center;">More cool stuff</p>
+          <p class="section-label justify-center">More cool stuff</p>
           <h2 class="section-title">Other</h2>
         </div>
 
         <div style="max-width:800px;margin:0 auto;">
           <div class="reveal" style="display:flex;flex-direction:column;gap:1rem;">
-            <div class="card" style="padding:1.25rem;">
-              <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
-                <i class="fas fa-tower-broadcast" style="color:var(--orange);font-size:1.3rem;"></i>
-                <strong style="color:var(--text-bright);font-family:'Chakra Petch',sans-serif;">Radio</strong>
+            <div class="card extra-card">
+              <div class="extra-card-head">
+                <i class="fas fa-tower-broadcast extra-card-icon"></i>
+                <strong class="extra-card-title">Radio</strong>
               </div>
-              <p style="font-size:0.875rem;color:var(--text-mid);margin:0;line-height:1.55;">
-                We got a radio! Tune in at <a href="https://radio.ntnewhorizons.com/" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">radio.ntnewhorizons.com</a>.
+              <p class="extra-card-desc">
+                We got a radio! Tune in at <a class="text-orange" href="https://radio.ntnewhorizons.com/" target="_blank" rel="noopener noreferrer">radio.ntnewhorizons.com</a>.
               </p>
             </div>
 
-            <div class="card" style="padding:1.25rem;">
-              <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
-                <i class="fas fa-music" style="color:var(--orange);font-size:1.3rem;"></i>
-                <strong style="color:var(--text-bright);font-family:'Chakra Petch',sans-serif;">Soundtrack</strong>
+            <div class="card extra-card">
+              <div class="extra-card-head">
+                <i class="fas fa-music extra-card-icon"></i>
+                <strong class="extra-card-title">Soundtrack</strong>
               </div>
-              <p style="font-size:0.875rem;color:var(--text-mid);margin:0;line-height:1.55;">
-                Listen to the NTNH OST on <a href="https://bufka2011.bandcamp.com/album/ntnh-ost-disc-1" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">Bandcamp</a> or <a href="https://soundcloud.com/alexbulka/sets/ntnh-ost-disc-1" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">SoundCloud</a>.
+              <p class="extra-card-desc">
+                Listen to the NTNH OST on <a class="text-orange" href="https://bufka2011.bandcamp.com/album/ntnh-ost-disc-1" target="_blank" rel="noopener noreferrer">Bandcamp</a> or <a class="text-orange" href="https://soundcloud.com/alexbulka/sets/ntnh-ost-disc-1" target="_blank" rel="noopener noreferrer">SoundCloud</a>.
               </p>
             </div>
 
-            <div class="card" style="padding:1.25rem;">
-              <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
-                <i class="fas fa-robot" style="color:var(--orange);font-size:1.3rem;"></i>
-                <strong style="color:var(--text-bright);font-family:'Chakra Petch',sans-serif;">Bruh Bot</strong>
+            <div class="card extra-card">
+              <div class="extra-card-head">
+                <i class="fas fa-robot extra-card-icon"></i>
+                <strong class="extra-card-title">Bruh Bot</strong>
               </div>
-              <p style="font-size:0.875rem;color:var(--text-mid);margin:0;line-height:1.55;">
-                Our AI dumbass Discord bot. Chat with it on the <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">Discord server</a>. Check it out on <a href="https://github.com/NTNewHorizons/Bruh" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">GitHub</a>. sonion 😭🥀
+              <p class="extra-card-desc">
+                Our AI dumbass Discord bot. Chat with it on the <a class="text-orange" href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer">Discord server</a>. Check it out on <a class="text-orange" href="https://github.com/NTNewHorizons/Bruh" target="_blank" rel="noopener noreferrer">GitHub</a>. sonion 😭🥀
               </p>
             </div>
 
-            <div class="card" style="padding:1.25rem;">
-              <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
-                <i class="fas fa-server" style="color:var(--orange);font-size:1.3rem;"></i>
-                <strong style="color:var(--text-bright);font-family:'Chakra Petch',sans-serif;">Official Servers</strong>
+            <div class="card extra-card">
+              <div class="extra-card-head">
+                <i class="fas fa-server extra-card-icon"></i>
+                <strong class="extra-card-title">Official Servers</strong>
               </div>
-              <p style="font-size:0.875rem;color:var(--text-mid);margin:0;line-height:1.55;">
-                Two official NTNH servers running: <strong style="color:var(--text-bright);">Balefire</strong> (SMP, friendly server) and <strong style="color:var(--text-bright);">Digamma</strong> (full anarchy). Join the <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">Discord</a> for connection info.
+              <p class="extra-card-desc">
+                Two official NTNH servers running: <strong class="text-bright">Balefire</strong> (SMP, friendly server) and <strong class="text-bright">Digamma</strong> (full anarchy). Join the <a class="text-orange" href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer">Discord</a> for connection info.
               </p>
             </div>
 
-            <div class="card" style="padding:1.25rem;">
-              <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
-                <i class="fas fa-server" style="color:var(--orange);font-size:1.3rem;"></i>
-                <strong style="color:var(--text-bright);font-family:'Chakra Petch',sans-serif;">Hosted with Wabbanode</strong>
+            <div class="card extra-card">
+              <div class="extra-card-head">
+                <i class="fas fa-server extra-card-icon"></i>
+                <strong class="extra-card-title">Hosted with Wabbanode</strong>
               </div>
-              <p style="font-size:0.875rem;color:var(--text-mid);margin:0;line-height:1.55;">
-                Need a dedicated server for your friends? We partner with <a href="https://wabbanode.com/" target="_blank" rel="noopener noreferrer" style="color:var(--orange);">Wabbanode</a>. Code <strong style="color:var(--text-bright);">NTNH</strong> gets you 25% off your first month, and we get a small commission to help with development. No pressure - use it only if you need a server.
+              <p class="extra-card-desc">
+                Need a dedicated server for your friends? We partner with <a class="text-orange" href="https://wabbanode.com/" target="_blank" rel="noopener noreferrer">Wabbanode</a>. Code <strong class="text-bright">NTNH</strong> gets you 25% off your first month, and we get a small commission to help with development. No pressure - use it only if you need a server.
               </p>
             </div>
           </div>
@@ -666,7 +528,7 @@
     <section id="community" class="cta-section">
       <div class="cta-glow" aria-hidden="true"></div>
       <div class="cta-inner reveal">
-        <p class="section-label" style="justify-content:center;">Join the community</p>
+        <p class="section-label justify-center">Join the community</p>
         <h2 class="cta-title">Join the server</h2>
         <p class="cta-sub">
           Share builds, ask questions, report bugs, follow development as it happens.
@@ -681,25 +543,25 @@
         </div>
 
         <div style="display:flex;justify-content:center;gap:1.5rem;flex-wrap:wrap;">
-          <a href="https://github.com/NTNewHorizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="GitHub">
+          <a href="https://github.com/NTNewHorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="GitHub">
             <i class="fab fa-github"></i>
           </a>
-          <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="Discord">
+          <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="Discord">
             <i class="fab fa-discord"></i>
           </a>
-          <a href="https://x.com/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="X / Twitter">
+          <a href="https://x.com/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="X / Twitter">
             <i class="fab fa-x-twitter"></i>
           </a>
-          <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="CurseForge">
+          <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="CurseForge">
             <i class="fas fa-fire-flame-curved"></i>
           </a>
-          <a href="https://www.youtube.com/@ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="YouTube">
+          <a href="https://www.youtube.com/@ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="YouTube">
             <i class="fab fa-youtube"></i>
           </a>
-          <a href="https://ko-fi.com/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="Support on Ko-fi">
+          <a href="https://ko-fi.com/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="Support on Ko-fi">
             <i class="fas fa-mug-hot"></i>
           </a>
-          <a href="https://www.technicpack.net/modpack/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer" class="icon-btn" style="width:48px;height:48px;font-size:1.1rem;" title="Technic Launcher">
+          <a href="https://www.technicpack.net/modpack/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="Technic Launcher">
             <i class="fas fa-wrench"></i>
           </a>
         </div>
@@ -707,7 +569,7 @@
     </section>
   </main>
 
-  <%- include('partials/footer', { scripts: ['scripts/index-script.js', 'scripts/webmcp.js'] }) %>
+  <%- include('partials/footer', { scripts: ['/scripts/index-script.js'] }) %>
 
 </body>
 </html>

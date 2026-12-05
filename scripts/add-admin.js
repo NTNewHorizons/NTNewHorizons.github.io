@@ -8,6 +8,10 @@
  * Admins log in with their email address, just like regular users,
  * but are checked against blog-data/admins.json instead of users.json.
  * Passwords are stored as bcrypt hashes (cost factor 12).
+ * New logins use the new record immediately (admins.json is read on every
+ * login). Sessions that are already logged in are NOT revoked: they stay
+ * valid until they expire (1 day) or the server restarts - restart it
+ * (pm2 restart ntnewHorizons) after changing a password or removing an admin.
  */
 
 'use strict';
@@ -78,8 +82,9 @@ async function main() {
 
   fs.writeFileSync(DATA_FILE, JSON.stringify(admins, null, 2));
   console.log(`Saved to ${DATA_FILE}`);
-  console.log('\nAdmins can now log in via /blog/login or /blog/admin using their email.\n');
-  console.log('Restart the server if it is running.\n');
+  console.log('\nNew logins via /blog/login or /blog/admin use this record now.');
+  console.log('Existing admin sessions stay logged in until they expire (1 day) or the server');
+  console.log('restarts - restart it if you changed a password: pm2 restart ntnewHorizons\n');
 
   rl.close();
 }

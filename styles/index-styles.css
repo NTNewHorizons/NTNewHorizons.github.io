@@ -9,24 +9,6 @@
   text-align: center;
 }
 
-.hero-eyebrow {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--orange);
-  margin-bottom: 1.5rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.hero-eyebrow::before, .hero-eyebrow::after {
-  content: '\25C6';
-  font-size: 0.5rem;
-  opacity: 0.5;
-}
-
 .hero-logo-wrap {
   position: relative;
   width: min(90vw, 900px);
@@ -90,14 +72,6 @@
     bottom: 0;
     font-size: clamp(0.48rem, 2.2vw, 0.72rem);
   }
-}
-
-.hero-title-anim::cue {
-  display: none;
-}
-
-.hero-title-anim[style] {
-  mix-blend-mode: screen;
 }
 
 .hero-actions {
@@ -579,35 +553,9 @@
   .slider-info-desc  { font-size: 0.58rem; }
 }
 
-
 /* ═══════════════════════════════════════════════════
    SUPPORT / KO-FI SECTION
    ═══════════════════════════════════════════════════ */
-
-/* Nav: Support link highlight */
-.nav-link-support {
-  color: var(--yellow) !important;
-  position: relative;
-}
-
-.nav-link-support::before {
-  content: '';
-  position: absolute;
-  inset: -4px -8px;
-  border-radius: 5px;
-  background: rgba(255, 204, 0, 0.07);
-  border: 1px solid rgba(255, 204, 0, 0.18);
-  transition: background 0.2s, border-color 0.2s;
-}
-
-.nav-link-support:hover {
-  color: #ffe066 !important;
-}
-
-.nav-link-support:hover::before {
-  background: rgba(255, 204, 0, 0.14);
-  border-color: rgba(255, 204, 0, 0.4);
-}
 
 /* Ko-fi icon button in nav */
 .icon-btn-kofi {
@@ -1021,7 +969,6 @@
   border: none;
 }
 
-
 /* ═══ ModDex Reviews Section ═══ */
 .reviews-container {
   max-width: 100%;
@@ -1133,24 +1080,6 @@
   color: var(--orange);
   opacity: 0.5;
   margin-left: 0.15rem;
-}
-
-.reviews-empty {
-  text-align: center;
-  padding: 3rem 0;
-  color: var(--text-muted);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem;
-  line-height: 1.7;
-  width: 100%;
-}
-
-.reviews-empty i {
-  font-size: 2rem;
-  color: var(--text-muted);
-  display: block;
-  margin-bottom: 0.75rem;
-  opacity: 0.6;
 }
 
 .reviews-error {
