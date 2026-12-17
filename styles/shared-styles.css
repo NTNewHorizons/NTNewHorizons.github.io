@@ -189,7 +189,8 @@ body {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: clamp(0.9rem, 1.5vw, 2rem); /* tighter on laptops so all 9 links fit */
+  margin: 0 1.25rem;                /* keep clear of the logo and icons */
   list-style: none;
 }
 
