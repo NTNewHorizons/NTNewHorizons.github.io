@@ -1,0 +1,97 @@
+<%- include('partials/head', {
+  title: 'Hosting Partners - Nuclear Tech: New Horizons',
+  description: 'Server hosting providers that partner with NTNH, each with an honest personal review from Bufka2011. No ratings, no rankings.',
+  path: '/partners',
+  styles: ['/styles/partners-styles.css']
+}) -%>
+<body class="bg-grid scanlines">
+
+  <%- include('partials/header', { currentPage: 'partners' }) %>
+
+  <main class="partners-page">
+    <header class="partners-hero reveal">
+      <p class="section-label justify-center">Server hosting</p>
+      <h1 class="partners-title">Hosting <span class="text-orange">Partners</span></h1>
+      <p class="partners-intro">
+        Want your own NTNH server for you and your friends? These hosting providers partner with the project.
+        Under each one is my personal take, based on my own experience and on what players have told me.
+      </p>
+    </header>
+
+    <aside class="partners-disclosure reveal" aria-label="How this page works">
+      <div class="disclosure-item">
+        <i class="fas fa-shuffle" aria-hidden="true"></i>
+        <p><strong>No rankings.</strong> There are no stars or scores, and the order is shuffled on every visit.</p>
+      </div>
+      <div class="disclosure-item">
+        <i class="fas fa-comment" aria-hidden="true"></i>
+        <p><strong>Honest reviews.</strong> Partners can't buy or edit what I write about them.</p>
+      </div>
+      <div class="disclosure-item">
+        <i class="fas fa-hand-holding-heart" aria-hidden="true"></i>
+        <p><strong>Affiliate links.</strong> If you buy through these links, the project gets a small commission. It never costs you extra.</p>
+      </div>
+    </aside>
+
+    <% if (partners.length) { %>
+    <section class="partners-grid" aria-label="Hosting partners">
+      <% partners.forEach(function (p) { %>
+      <article class="card partner-card reveal">
+        <a class="partner-banner" href="<%= p.url %>" target="_blank" rel="sponsored noopener noreferrer" aria-label="Visit <%= p.name %>">
+          <% if (p.banner) { %>
+          <img src="<%= p.banner %>" alt="<%= p.name %> banner" loading="lazy">
+          <% } else { %>
+          <span class="partner-banner-text"><i class="fas fa-server" aria-hidden="true"></i><%= p.name %></span>
+          <% } %>
+        </a>
+
+        <div class="partner-body">
+          <h2 class="partner-name"><%= p.name %></h2>
+
+          <div class="partner-review">
+            <% if (p.review.length) { %>
+              <% p.review.forEach(function (para) { %>
+              <p><%= para %></p>
+              <% }); %>
+            <% } else { %>
+              <p class="partner-review-pending">Review coming soon - I want to actually use them for a while before I write anything.</p>
+            <% } %>
+          </div>
+
+          <% if (p.review.length) { %>
+          <p class="partner-sign">&mdash; Bufka2011</p>
+          <% } %>
+
+          <div class="partner-actions">
+            <% if (p.perk && p.perk.code) { %>
+            <div class="partner-perk">
+              <span class="perk-label">Code</span>
+              <button type="button" class="perk-code" data-copy="<%= p.perk.code %>" title="Copy code">
+                <span><%= p.perk.code %></span><i class="fas fa-copy" aria-hidden="true"></i>
+              </button>
+              <% if (p.perk.text) { %><span class="perk-text"><%= p.perk.text %></span><% } %>
+            </div>
+            <% } %>
+            <a class="btn btn-secondary partner-visit" href="<%= p.url %>" target="_blank" rel="sponsored noopener noreferrer">
+              Visit <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+      <% }); %>
+    </section>
+    <% } else { %>
+    <p class="partners-empty">No partners yet. Check back later.</p>
+    <% } %>
+
+    <section class="partners-cta reveal">
+      <h2 class="partners-cta-title">Are you a hosting provider?</h2>
+      <p>Every host gets the same chance: one banner and an honest review. Reach out on Discord if you'd like to partner with NTNH.</p>
+      <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer" class="btn btn-primary"><i class="fab fa-discord"></i> Contact us on Discord</a>
+    </section>
+  </main>
+
+  <%- include('partials/footer', { scripts: ['/scripts/partners-script.js'] }) %>
+
+</body>
+</html>

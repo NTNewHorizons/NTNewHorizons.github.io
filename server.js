@@ -105,6 +105,11 @@ const renderPage = name => (req, res) => res.render(name, { currentPage: name })
 app.get('/', renderPage('index'));
 for (const name of PAGES) app.get(`/${name}`, renderPage(name));
 
+// Hosting partners: data in lib/partners.js, order shuffled per request.
+const { shuffledPartners } = require('./lib/partners');
+app.get('/partners', (req, res) =>
+  res.render('partners', { currentPage: 'partners', partners: shuffledPartners() }));
+
 app.use('/.well-known', require('./routes/well-known'));
 
 // The puzzle page lives at /42_4C_?? (linked as /42_4C_%3F%3F), but "?" can't

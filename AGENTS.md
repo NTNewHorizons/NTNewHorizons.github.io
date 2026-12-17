@@ -24,7 +24,7 @@ npm test                               # just echoes "Error: no test specified" 
 | `lib/site.js` | Shared constants (`SITE_URL`, Discord/GitHub links, OG image). |
 | `views/*.ejs` | Every page uses `partials/head.ejs` (meta/OG/CSS; params `title`, `description`, `path`, `styles`, optional `keywords`/`author`/`fonts`) + `partials/header.ejs` + `partials/footer.ejs` (`scripts` param = page scripts, loaded after `site.js` and `webmcp.js`). |
 | `styles/` | `shared-styles.css` global (incl. utility classes such as `.text-orange`, `.justify-center`, `.section-compact` at the end); `{page}-styles.css` per page; `blog-styles.css` for `/blog`. |
-| `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, dismissible banners; in-page links scroll natively via CSS `scroll-behavior`/`scroll-margin-top`). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
+| `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, dismissible banners; in-page links scroll natively via CSS `scroll-behavior`/`scroll-margin-top`). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `partners-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
 | `resources/` | Gitignored (but favicon, screenshots, background videos are tracked). Blog uploads go to `resources/blog-uploads/`. `hero-title.png` / `blackhole_poster.jpg` exist only on the server. |
 | `blog-data/` | JSON flat files (+ `migrations.json`, comment backup), whole folder gitignored; never served. |
 
@@ -35,6 +35,7 @@ No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict
 | Path | Handler |
 |---|---|
 | `/`, `/index`, `/about`, `/download`, `/guide`, `/privacy-policy`, `/terms-of-service` | `views/<name>.ejs` (list in `PAGES` in server.js) |
+| `/partners` | `views/partners.ejs`; data in `lib/partners.js` (name, url, optional banner in `resources/partners/`, perk code, review paragraphs). No ratings; order shuffled per request. Restart after editing. |
 | `/blog/*` | `blog/router.js` - thin assembler mounting `blog/routes/*`. **Raw HTML generation, NOT EJS** |
 | `/api/moddex/reviews` | Proxy → ModDex API (paginates all pages, keeps rating ≥ 3.5 with text). Requires `MODDEX_API_KEY`. |
 | `/api/github/releases`, `/api/github/server-releases` | Cached (5 min) proxies → GitHub releases of `NTNH` and `NTNH-Server`. Used by the download page. Optional `GITHUB_API_KEY`/`GITHUB_TOKEN`. |

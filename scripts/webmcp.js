@@ -14,7 +14,7 @@
           properties: {
             page: {
               type: 'string',
-              enum: ['/', '/about', '/download', '/guide', '/blog'],
+              enum: ['/', '/about', '/download', '/guide', '/blog', '/partners'],
               description: 'The page to navigate to'
             }
           },
