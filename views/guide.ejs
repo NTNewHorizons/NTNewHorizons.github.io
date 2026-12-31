@@ -8,7 +8,7 @@
         name: 'The game crashes immediately on launch. What do I do?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: "The most common causes are the wrong Java version (must be Java 8 64-bit) or not enough RAM allocated. Confirm in your launcher's settings that Java 8 is selected and that maximum memory is at least 4096 MB. If the crash persists, paste the crash report from .minecraft/crash-reports/ in the #support channel on Discord."
+          text: "The most common causes are the wrong Java version or not enough RAM allocated. The Java 8 build needs 64-bit Java 8, and the Java 17-21 build for Prism, MultiMC or CurseForge needs Java 17-21. Confirm in your launcher's settings that the right one is selected and that maximum memory is at least 4096 MB. If the crash persists, paste the crash report from .minecraft/crash-reports/ in the #support channel on Discord."
         }
       },
       {
@@ -205,7 +205,7 @@
             </div>
             <div class="req-item">
               <span class="req-label">Java Version</span>
-              <span class="req-value">Java <span>8</span> (64-bit)</span>
+              <span class="req-value">Java <span>8</span> or <span>17-21</span> (64-bit)</span>
             </div>
             <div class="req-item">
               <span class="req-label">Recommended RAM</span>
@@ -229,9 +229,11 @@
         <div class="notice notice-warn">
           <i class="fas fa-triangle-exclamation"></i>
           <div class="notice-content">
-            <strong>Java 8 Required</strong>
-            Minecraft 1.7.10 with Forge requires Java 8 specifically. Java 17 or 21 will not work.
-            Make sure your launcher points to a 64-bit Java 8 installation - some launchers bundle their own.
+            <strong>Java Must Match Your Download</strong>
+            Every archive comes in two builds: one for Java 8 and one for Java 17-21. The Java 8 build will not
+            start on newer Java. The Java 17-21 build runs directly on Java 17-21 in Prism, MultiMC and CurseForge.
+            In Modrinth and Native it starts on Java 8, then asks you to pick a Java 17-21 installation, so you need both.
+            Technic and the server pack are Java 8 only for now.
           </div>
         </div>
       </section>
@@ -246,7 +248,7 @@
           Download &amp; Install
         </h2>
         <p class="guide-desc">
-          Each GitHub release ships four archive formats. Pick the one that matches your launcher,
+          Each GitHub release ships four archive formats, each for Java 8 and Java 17-21. Pick the one that matches your launcher,
           or grab the Native archive if you want to manage things yourself.
           Click a tab below to see the step-by-step guide for that method.
         </p>
@@ -302,7 +304,8 @@
                 <p class="step-title">Download the MMC_Prism Archive</p>
                 <p class="step-desc">
                   Head to the <a href="/download">Downloads page</a> and find the latest release.
-                  Under <strong>Assets</strong>, download the file ending in <span class="ic">_MMC_Prism.zip</span>.
+                  Under <strong>Assets</strong>, download the file ending in <span class="ic">-MMC_Prism.zip</span> for Java 8
+                  or <span class="ic">-MMC_Prism-Java17.zip</span> for Java 17-21.
                   Save it somewhere accessible - your Downloads folder is fine.
                 </p>
               </div>
@@ -368,7 +371,8 @@
                 <p class="step-title">Download the CurseForge Archive</p>
                 <p class="step-desc">
                   Go to the <a href="/download">Downloads page</a>, find the latest release, and download
-                  the file ending in <span class="ic">_CurseForge.zip</span>.
+                  the file ending in <span class="ic">-CurseForge.zip</span> for Java 8
+                  or <span class="ic">-CurseForge-Java17.zip</span> for Java 17-21.
                 </p>
               </div>
             </div>
@@ -425,7 +429,8 @@
                 <p class="step-title">Download the Modrinth Archive</p>
                 <p class="step-desc">
                   Visit the <a href="/download">Downloads page</a> and grab the file ending in
-                  <span class="ic">_Modrinth.mrpack</span> from the latest release.
+                  <span class="ic">-Modrinth.mrpack</span> for Java 8 or <span class="ic">-Modrinth-Java17.mrpack</span> for
+                  Java 17-21 from the latest release. Keep Java 8 selected in the app for both.
                 </p>
               </div>
             </div>
@@ -532,7 +537,8 @@
                 <p class="step-title">Download the Native Archive</p>
                 <p class="step-desc">
                   Go to the <a href="/download">Downloads page</a> and download the file ending in
-                  <span class="ic">_Native.zip</span> from the latest release.
+                  <span class="ic">-Native.zip</span> for Java 8 or <span class="ic">-Native-Java17.zip</span> for
+                  Java 17-21 from the latest release. Keep Java 8 selected in your launcher for both.
                 </p>
               </div>
             </div>
@@ -699,8 +705,9 @@
             </button>
             <div class="faq-answer">
               <div class="faq-answer-inner">
-                The most common causes are wrong Java version (must be Java 8 64-bit) or not enough RAM allocated.
-                Confirm in your launcher's settings that Java 8 is selected, and that maximum memory is at least
+                The most common causes are the wrong Java version or not enough RAM allocated. The Java 8 build needs
+                64-bit Java 8, and the Java 17-21 build for Prism, MultiMC or CurseForge needs Java 17-21.
+                Confirm in your launcher's settings that the right one is selected, and that maximum memory is at least
                 4096 MB. If the crash persists, open the crash report (in <span class="ic">.minecraft/crash-reports/</span>)
                 and paste it in the <a href="https://discord.gg/wtNVzeE5QB" target="_blank" rel="noopener noreferrer">#support</a>
                 channel on Discord.
