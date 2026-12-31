@@ -47,7 +47,7 @@ function applyLatest(latest) {
 
   document.querySelectorAll('[data-asset]').forEach(link => {
     const key = link.dataset.asset.toLowerCase();
-    const asset = latest.assets?.find(a => a.name.toLowerCase().includes(`-${key}`));
+    const asset = latest.assets?.find(a => a.name.toLowerCase().includes(`-${key}.`));
     wireLink(link, asset, latest.tag_name);
   });
 
