@@ -1,16 +1,29 @@
 <%- include('partials/head', {
-  title: 'Nuclear Tech: New Horizons - NTM Modpack | Minecraft 1.7.10',
-  description: "A free, progressive questing modpack for Minecraft 1.7.10. Discover HBM's Nuclear Tech Mod through 300+ quests, factories, reactors, and space exploration.",
+  title: 'Nuclear Tech: New Horizons (NTNH) - Official NTM Modpack | Minecraft 1.7.10',
+  description: "Nuclear Tech: New Horizons (NTNH / NT:NH) is a free Minecraft 1.7.10 modpack built on HBM's Nuclear Tech Mod. 300+ quests, factories, reactors, space exploration, and regular updates.",
   path: '/',
   styles: ['/styles/index-styles.css'],
-  keywords: 'HBM nuclear tech modpack, NTM modpack 1.7.10, nuclear minecraft modpack, Nuclear Tech New Horizons, NTNH, HBM NTM modpack',
-  fonts: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap'
+  keywords: 'NTNH, NT:NH, HBM nuclear tech modpack, NTM modpack 1.7.10, nuclear minecraft modpack, Nuclear Tech New Horizons',
+  fonts: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Nuclear Tech: New Horizons',
+    alternateName: ['NTNH', 'NT:NH'],
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Windows, macOS, Linux',
+    url: 'https://ntnewhorizons.com/',
+    downloadUrl: 'https://ntnewhorizons.com/download',
+    description: "A free, progressive questing modpack for Minecraft 1.7.10 built around HBM's Nuclear Tech Mod.",
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    publisher: { '@id': 'https://ntnewhorizons.com/#organization' }
+  }
 }) -%>
 <body class="bg-grid scanlines">
 
   <!-- Black hole background -->
   <div class="blackhole-bg" aria-hidden="true" id="blackholeContainer">
-    <video muted playsinline preload="auto" id="blackholeVideo" poster="/resources/blackhole_poster.jpg">
+    <video muted playsinline preload="metadata" id="blackholeVideo" poster="/resources/blackhole_poster.jpg">
       <source src="/resources/blackhole.webm" type="video/webm">
       <source src="/resources/blackhole_web.mp4" type="video/mp4">
     </video>
@@ -29,12 +42,21 @@
   <main>
     <section id="home" class="hero">
       <div class="hero-logo-wrap">
-        <img class="hero-logo" src="/resources/hero-title.png"
-          alt="Nuclear Tech: New Horizons"
-          width="2048" height="403">
-        <h1 class="hero-logo-fallback" hidden>Nuclear Tech: New Horizons</h1>
+        <h1 class="hero-logo-title">
+          <picture>
+            <source srcset="/resources/hero-title.webp" type="image/webp">
+            <img class="hero-logo" src="/resources/hero-title.png"
+              alt="Nuclear Tech: New Horizons - NTNH / NT:NH modpack logo"
+              width="2048" height="403" fetchpriority="high">
+          </picture>
+          <span class="hero-logo-fallback" hidden>Nuclear Tech: New Horizons</span>
+        </h1>
         <div id="heroSplash" class="hero-splash" aria-live="polite" aria-atomic="true"></div>
       </div>
+
+      <p class="hero-tagline">
+        Nuclear Tech: New Horizons (NTNH / NT:NH) is a free Minecraft 1.7.10 modpack built on HBM's Nuclear Tech Mod - 300+ quests, factories, reactors, and space exploration.
+      </p>
 
       <div class="hero-actions">
         <a href="#download" class="btn btn-primary">
@@ -51,11 +73,11 @@
     <div class="stats-bar">
       <div class="stats-inner">
         <div class="stat-item">
-          <span class="stat-value" data-count="300" data-suffix="+">0</span>
+          <span class="stat-value" data-count="300" data-suffix="+">300+</span>
           <span class="stat-label">Quests</span>
         </div>
         <div class="stat-item">
-          <span class="stat-value" data-count="100" data-suffix="+">0</span>
+          <span class="stat-value" data-count="100" data-suffix="+">100+</span>
           <span class="stat-label">Mods</span>
         </div>
         <div class="stat-item stat-moddex">
@@ -64,11 +86,11 @@
           </a>
         </div>
         <div class="stat-item">
-          <span class="stat-value" data-count="4000" data-suffix="+">0</span>
+          <span class="stat-value" data-count="4000" data-suffix="+">4000+</span>
           <span class="stat-label">Players</span>
         </div>
         <div class="stat-item">
-          <span class="stat-value" data-count="1" data-suffix="$/yr">0</span>
+          <span class="stat-value" data-count="1" data-suffix="$/yr">1$/yr</span>
           <span class="stat-label">Approximate salary of our devs (an absurdly optimistic estimate)</span>
         </div>
       </div>
@@ -320,7 +342,7 @@
               <a href="https://github.com/NTNewHorizons/NTNH/releases" target="_blank" rel="noopener noreferrer" class="link-item">
                 <i class="fas fa-tags"></i> Releases &amp; Changelog
               </a>
-              <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="link-item">
+              <a href="https://www.curseforge.com/minecraft/modpacks/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer" class="link-item">
                 <i class="fas fa-fire-flame-curved"></i> CurseForge Page
               </a>
               <a href="https://nucleartech.wiki/wiki/Main_Page" target="_blank" rel="noopener noreferrer" class="link-item">
@@ -552,7 +574,7 @@
           <a href="https://x.com/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="X / Twitter">
             <i class="fab fa-x-twitter"></i>
           </a>
-          <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="CurseForge">
+          <a href="https://www.curseforge.com/minecraft/modpacks/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="CurseForge">
             <i class="fas fa-fire-flame-curved"></i>
           </a>
           <a href="https://www.youtube.com/@ntnewhorizons" target="_blank" rel="noopener noreferrer" class="icon-btn icon-btn-lg" title="YouTube">

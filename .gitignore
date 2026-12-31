@@ -1,4 +1,10 @@
 node_modules/
 blog-data/
-resources/
 .env
+resources/*
+!resources/favicon.ico
+!resources/favicon-96.png
+!resources/favicon-192.png
+!resources/apple-touch-icon.png
+!resources/og-image.png
+!resources/hero-title.webp

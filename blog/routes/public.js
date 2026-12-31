@@ -15,6 +15,7 @@ const {
 const {
   page, topNav, notFoundPage, PIN_BADGE, blogImageEl, flashHtml, confirmForm,
 } = require('../render');
+const { SITE_URL, SITE_NAME, OG_IMAGE } = require('../../lib/site');
 
 const router = express.Router();
 
@@ -58,15 +59,18 @@ router.get('/', (req, res) => {
     ? posts.map(p => postPanel(p, (comments[p.id] || []).length)).join('\n')
     : '<p class="index-empty">No posts yet - check back soon.</p>';
 
-  res.send(page('NT:NH Dev Blog', `
+  res.send(page('NT:NH Dev Blog - Nuclear Tech: New Horizons Updates & Changelogs', `
 ${topNav(req)}
 <div class="content">
   <h1 class="center">NT:NH Dev Blog</h1>
-  <p>Devs talk shiiiiiiiiiiiiiiiiiiiiiiiiiiiiit</p>
-  <p>Weekly dev sneakpeeks are being post here, but also some random stuff</p>
+  <p>Official Nuclear Tech: New Horizons (NTNH / NT:NH) dev blog - update changelogs, sneak peeks, and devlogs.</p>
+  <p>Weekly dev sneak peeks are posted here, along with modpack updates and the occasional random post.</p>
   ${flashHtml(flashGet(req))}
   ${panels}
-</div>`));
+</div>`, {
+    canonical: `${SITE_URL}/blog`,
+    og: { description: 'Official Nuclear Tech: New Horizons (NTNH / NT:NH) dev blog - update changelogs, sneak peeks, and devlogs.' },
+  }));
 });
 
 // ── Single post + comments ────────────────────────────────────────────────────
@@ -123,7 +127,33 @@ router.get('/post/:slug', (req, res) => {
     ? comments.map(c => commentHtml(req, post, c, commenter)).join('\n')
     : '<p class="empty-note">No comments yet. Be the first!</p>';
 
-  res.send(page(`${post.title} - NT:NH Blog`, `
+  const postUrl = `${SITE_URL}/blog/post/${encodeURIComponent(post.slug)}`;
+  const description = post.summary || `${post.title} - a Nuclear Tech: New Horizons (NTNH) dev blog post.`;
+  const imageUrl = post.imageUrl
+    ? (/^https?:\/\//i.test(post.imageUrl) ? post.imageUrl : SITE_URL + post.imageUrl)
+    : OG_IMAGE;
+  const postLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description,
+    datePublished: post.date,
+    dateModified: post.updatedAt || post.date,
+    author: {
+      '@type': 'Person',
+      name: post.authorDisplay || post.author || 'NTNH Team',
+    },
+    image: imageUrl,
+    url: postUrl,
+    mainEntityOfPage: postUrl,
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/resources/favicon-192.png` },
+    },
+  };
+
+  res.send(page(`${post.title} - Nuclear Tech: New Horizons Blog`, `
 ${topNav(req)}
 <div class="content">
   <h1 class="center">${post.pinned ? PIN_BADGE : ''}${escapeHtml(post.title)}</h1>
@@ -139,7 +169,11 @@ ${topNav(req)}
   </div>
   <br>
   <a class="return" href="/blog">&lt; Back to blog</a>
-</div>`, { og: { title: post.title, description: post.summary || undefined } }));
+</div>`, {
+    og: { title: post.title, description },
+    canonical: postUrl,
+    jsonLd: postLd,
+  }));
 });
 
 // ── Add comment ───────────────────────────────────────────────────────────────

@@ -193,7 +193,7 @@ function adminLoginPage(res, error = '') {
   <br>
   <p class="small dim center">You can also log in via <a href="/blog/login">/blog/login</a></p>
   <br><a href="/blog">&lt; Back to blog</a>
-</div>`);
+</div>`, { noindex: true });
 }
 
 function postRow(req, p) {
@@ -405,6 +405,7 @@ ${topNav(req)}
   </div>
 </div>`, {
     scripts: ['https://cdn.jsdelivr.net/npm/marked@9/marked.min.js', '/scripts/blog-admin.js'],
+    noindex: true,
   });
 }
 

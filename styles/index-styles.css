@@ -24,6 +24,20 @@
   animation: heroLogoIn 2.4s ease-out 0.3s forwards;
 }
 
+.hero-logo-title {
+  margin: 0;
+  line-height: 0;
+}
+
+.hero-tagline {
+  max-width: 640px;
+  margin: 0 auto 1.75rem;
+  color: var(--text-mid);
+  font-size: clamp(0.85rem, 1.5vw, 1rem);
+  line-height: 1.65;
+}
+
+.hero-logo-fallback[hidden] { display: none; }
 .hero-logo-fallback {
   margin: 0;
   color: var(--text-bright);

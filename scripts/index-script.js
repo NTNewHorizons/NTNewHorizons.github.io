@@ -54,12 +54,12 @@
     if ((heroLogo.complete && heroLogo.naturalWidth) || heroLogo.hidden) onHeroLogoReady();
   }
 
-  // Shrink the rotated splash so it fits under the logo and above the buttons.
+  // Shrink the rotated splash so it fits under the logo and above the tagline.
   var measure = document.createElement('canvas').getContext('2d');
   function fitSplashText() {
     var logoWrap = heroSplash.closest('.hero-logo-wrap');
-    var actions  = document.querySelector('.hero-actions');
-    if (!measure || !logoWrap || !actions || !heroSplash.textContent) return;
+    var below    = document.querySelector('.hero-tagline');
+    if (!measure || !logoWrap || !below || !heroSplash.textContent) return;
 
     heroSplash.style.removeProperty('font-size');
     var styles = getComputedStyle(heroSplash);
@@ -68,8 +68,8 @@
     var angle      = 20 * Math.PI / 180;
     var lineHeight = parseFloat(styles.lineHeight);
     var overhang   = (textWidth * Math.sin(angle) + lineHeight * Math.cos(angle) - lineHeight) / 2;
-    var available  = actions.getBoundingClientRect().top - logoWrap.getBoundingClientRect().bottom
-                   + (parseFloat(styles.bottom) || 0) - 3;
+    var available  = below.getBoundingClientRect().top - logoWrap.getBoundingClientRect().bottom
+                   + (parseFloat(styles.bottom) || 0) - 10;
     var widthFit   = logoWrap.clientWidth * 0.8 / textWidth;
     var heightFit  = overhang > 0 ? available / overhang : 1;
     var fit        = Math.max(0, Math.min(1, widthFit, heightFit));

@@ -1,6 +1,16 @@
+<%
+  const releaseList = typeof releases !== 'undefined' && Array.isArray(releases) ? releases : [];
+  const latestRelease = releaseList
+    .filter(r => !r.draft)
+    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+    .find(r => !r.prerelease);
+  const latestDate = latestRelease
+    ? new Date(latestRelease.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    : '';
+-%>
 <%- include('partials/head', {
-  title: 'Downloads - Nuclear Tech: New Horizons',
-  description: 'Download Nuclear Tech: New Horizons for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - all official releases and changelogs.',
+  title: 'Download Nuclear Tech: New Horizons (NTNH) - All Launchers & Changelog',
+  description: 'Download Nuclear Tech: New Horizons (NTNH / NT:NH) for Prism/MultiMC, CurseForge, Technic, Modrinth or as a server - latest version, direct downloads, and full changelog.',
   path: '/download',
   styles: ['/styles/download-styles.css']
 }) -%>
@@ -8,7 +18,7 @@
 
   <!-- Black hole background -->
   <div class="blackhole-bg bg-active" aria-hidden="true">
-    <video muted playsinline preload="auto" loop autoplay poster="/resources/blackhole_poster.jpg" disablepictureinpicture>
+    <video muted playsinline preload="metadata" loop autoplay poster="/resources/blackhole_poster.jpg" disablepictureinpicture>
       <source src="/resources/blackhole.webm" type="video/webm">
       <source src="/resources/blackhole_web.mp4" type="video/mp4">
     </video>
@@ -20,8 +30,8 @@
     <header class="dl-hero">
       <h1 class="dl-hero-title">Download <span class="dl-hero-accent">Nuclear Tech: New Horizons</span></h1>
       <p class="dl-hero-sub">Available for many platforms and launchers. Pick your distribution below.</p>
-      <p class="dl-latest" id="latestBadge" hidden>
-        Latest release: <strong id="latestVersion"></strong>, <span id="latestDate"></span>
+      <p class="dl-latest" id="latestBadge"<% if (!latestRelease) { %> hidden<% } %>>
+        Latest release: <strong id="latestVersion"><%= latestRelease ? (latestRelease.name || latestRelease.tag_name) : '' %></strong>, <span id="latestDate"><%= latestDate %></span>
         &middot; <a href="#version-history">Changelog</a>
       </p>
     </header>
@@ -74,7 +84,7 @@
           <h3 class="dl-card-title">CurseForge</h3>
           <ul class="dl-links">
             <li><a class="dl-link" href="https://www.curseforge.com/download/app" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span>Download launcher</span></a></li>
-            <li><a class="dl-link" href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
+            <li><a class="dl-link" href="https://www.curseforge.com/minecraft/modpacks/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
             <li><a class="dl-link" data-asset="CurseForge" data-java="8" href="https://github.com/NTNewHorizons/NTNH/releases/latest" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-zipper"></i><span data-label data-text="Import ZIP">Import ZIP for Java 8</span></a></li>
             <li><span class="dl-link is-disabled" aria-disabled="true" title="Not available yet"><i class="fas fa-file-zipper"></i><span>Import ZIP for Java 17-21</span><span class="dl-soon">Soon</span></span></li>
           </ul>
@@ -84,7 +94,7 @@
           <h3 class="dl-card-title">Technic Launcher</h3>
           <ul class="dl-links">
             <li><a class="dl-link" href="https://www.technicpack.net/download" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i><span>Download launcher</span></a></li>
-            <li><a class="dl-link" href="https://www.technicpack.net/modpack/ntnewhorizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
+            <li><a class="dl-link" href="https://www.technicpack.net/modpack/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i><span>Modpack page</span></a></li>
           </ul>
         </article>
 
@@ -123,7 +133,7 @@
         <label class="dl-toggle"><input type="checkbox" id="showPrereleases"> Show pre-releases</label>
       </div>
 
-      <div id="loadingState" class="state-center">
+      <div id="loadingState" class="state-center"<% if (latestRelease) { %> hidden<% } %>>
         <i class="fas fa-circle-notch spin"></i>
         <p>Loading releases&hellip;</p>
       </div>
@@ -132,7 +142,15 @@
         <p>Couldn't load releases. See every version on <a href="https://github.com/NTNewHorizons/NTNH/releases" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
       </div>
 
-      <div id="releasesContainer" class="dl-releases"></div>
+      <div id="releasesContainer" class="dl-releases"><%- typeof releasesHtml !== 'undefined' ? releasesHtml : '' %></div>
+      <% if (latestRelease) { %>
+      <script type="application/json" id="releasesData"><%- JSON.stringify([{
+        name: latestRelease.name,
+        tag_name: latestRelease.tag_name,
+        published_at: latestRelease.published_at,
+        assets: (latestRelease.assets || []).map(a => ({ name: a.name, size: a.size, browser_download_url: a.browser_download_url })),
+      }]).replace(/</g, '\\u003c') %></script>
+      <% } %>
     </section>
   </main>
 

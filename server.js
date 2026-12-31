@@ -26,10 +26,24 @@ app.set('trust proxy', 1); // behind nginx: req.ip is the real client address
 app.set('view engine', 'ejs');
 app.set('views', path.join(ROOT, 'views'));
 // Site URL / name / OG image for partials/head.ejs (one source: lib/site.js).
-const { SITE_URL, SITE_NAME, OG_IMAGE } = require('./lib/site');
-Object.assign(app.locals, { SITE_URL, SITE_NAME, OG_IMAGE });
+const { SITE_URL, SITE_NAME, OG_IMAGE, SOCIAL_LINKS } = require('./lib/site');
+Object.assign(app.locals, { SITE_URL, SITE_NAME, OG_IMAGE, SOCIAL_LINKS });
+const { readData } = require('./blog/data');
+const { loadReleases } = require('./routes/api');
+const { renderReleasesHtml } = require('./lib/releases');
 
 const render404 = (req, res) => res.status(404).render('404', { currentPage: '404' });
+
+// Canonical host + path: www → apex, /index → /.
+app.use((req, res, next) => {
+  if (req.hostname === 'www.ntnewhorizons.com') {
+    return res.redirect(301, SITE_URL + req.originalUrl);
+  }
+  if (req.path === '/index' || req.path === '/index.html') {
+    return res.redirect(301, '/' + req.originalUrl.slice(req.path.length));
+  }
+  next();
+});
 
 // ── Core middleware ──────────────────────────────────────────────────────────
 
@@ -99,16 +113,75 @@ app.use('/blog', (err, req, res, next) => {
 
 // ── EJS pages ────────────────────────────────────────────────────────────────
 
-const PAGES = ['index', 'about', 'download', 'guide', 'privacy-policy', 'terms-of-service'];
+const PAGES = ['index', 'about', 'guide', 'privacy-policy', 'terms-of-service'];
 const renderPage = name => (req, res) => res.render(name, { currentPage: name });
 
 app.get('/', renderPage('index'));
 for (const name of PAGES) app.get(`/${name}`, renderPage(name));
 
+// Download page: releases are cached server-side and rendered into the HTML so
+// crawlers see the changelog without running JS.
+app.get('/download', async (req, res) => {
+  let releases = [];
+  let releasesHtml = '';
+  try {
+    releases = await loadReleases();
+    if (!Array.isArray(releases)) releases = [];
+    releasesHtml = renderReleasesHtml(releases);
+  } catch (err) {
+    console.error('Download page releases error:', err.message);
+  }
+  res.render('download', { currentPage: 'download', releases, releasesHtml });
+});
+
 // Hosting partners: data in lib/partners.js, order shuffled per request.
 const { shuffledPartners } = require('./lib/partners');
 app.get('/partners', (req, res) =>
   res.render('partners', { currentPage: 'partners', partners: shuffledPartners() }));
+
+// Sitemap: public pages + published blog posts (no auth, admin or easter eggs).
+app.get('/sitemap.xml', (req, res) => {
+  const xmlEscape = s => String(s).replace(/[<>&'"]/g, c => ({
+    '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;',
+  }[c]));
+  const isoDate = d => {
+    if (!d) return '';
+    const s = String(d);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00+00:00`;
+    const t = new Date(s);
+    return isNaN(t) ? '' : t.toISOString();
+  };
+  const urls = [
+    { loc: '/', priority: '1.0' },
+    { loc: '/download', priority: '0.9' },
+    { loc: '/guide', priority: '0.9' },
+    { loc: '/about', priority: '0.7' },
+    { loc: '/partners', priority: '0.7' },
+    { loc: '/blog', priority: '0.8' },
+    { loc: '/privacy-policy', priority: '0.3' },
+    { loc: '/terms-of-service', priority: '0.3' },
+  ];
+  const posts = readData('posts.json')
+    .filter(p => p.published && p.slug)
+    .map(p => ({
+      loc: `/blog/post/${encodeURIComponent(p.slug)}`,
+      lastmod: isoDate(p.updatedAt || p.date),
+      priority: '0.7',
+    }));
+  const all = [...urls, ...posts];
+  const body = all.map(u => `  <url>
+    <loc>${xmlEscape(SITE_URL + u.loc)}</loc>${u.lastmod ? `\n    <lastmod>${xmlEscape(u.lastmod)}</lastmod>` : ''}
+    <priority>${u.priority}</priority>
+  </url>`).join('\n');
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>
+`);
+});
+
+// Root favicon (real ICO at resources/favicon.ico).
+app.get('/favicon.ico', (req, res) => res.sendFile('resources/favicon.ico', { root: ROOT }));
 
 app.use('/.well-known', require('./routes/well-known'));
 
@@ -126,7 +199,7 @@ app.use((req, res, next) => {
 
 const STATIC_DIRS = ['styles', 'scripts', 'resources'];
 const PUBLIC_ROOT_FILES = new Set([
-  'robots.txt', 'sitemap.xml', 'splash.txt', 'servers.json',
+  'robots.txt', 'splash.txt', 'servers.json',
   'auth.md', 'AGENTS.md', 'README.md',      // agent-facing docs
   'gooners.webm', 'guess_what.jpg',         // easter eggs
 ]);

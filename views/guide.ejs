@@ -1,8 +1,73 @@
+<%
+  const faqLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'The game crashes immediately on launch. What do I do?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: "The most common causes are the wrong Java version (must be Java 8 64-bit) or not enough RAM allocated. Confirm in your launcher's settings that Java 8 is selected and that maximum memory is at least 4096 MB. If the crash persists, paste the crash report from .minecraft/crash-reports/ in the #support channel on Discord."
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'Can I play on a pirated or cracked Minecraft account?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'The modpack itself works with unofficial launchers (KLauncher, TLauncher, Legacy Launcher). Use the Native archive and follow the manual installation steps. Note that the official multiplayer server requires a legitimate account to connect.'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'How do I update to a new version of NT:NH?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: "With CurseForge, MultiMC, Modrinth, or Prism Launcher, use the built-in update feature, which keeps your worlds and settings intact. For unofficial launchers, replace the old folders from the Native.zip archive with the new ones, as mods are frequently added or removed."
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'How much RAM should I allocate?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: '4 GB (4096 MB) is the minimum. 5-6 GB is ideal for smooth gameplay. More than 8 GB is generally counterproductive for Minecraft 1.7.10 and can cause longer garbage-collection pauses.'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'Which archive format should I use with Prism Launcher?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Always prefer the MMC_Prism archive with Prism Launcher or MultiMC - it is the native format and the most reliable. Prism also accepts CurseForge and Modrinth archives. The Native archive cannot be imported into Prism and is intended for manual installation only.'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'How do I join the multiplayer server?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'The game includes a default list of multiplayer servers. For unofficial community servers not listed by default, check the official Discord server where they are posted.'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'I found a bug. Where do I report it?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Use the GitHub Issues page and pick the appropriate template. Include your NT:NH version, a description of the bug, steps to reproduce it, and any relevant crash reports or logs. You can also ask in Discord first to confirm whether it is a known issue.'
+        }
+      }
+    ]
+  };
+-%>
 <%- include('partials/head', {
-  title: 'Getting Started - Nuclear Tech: New Horizons',
-  description: 'Learn how to install and start playing Nuclear Tech: New Horizons. Step-by-step guides for every launcher - CurseForge, Prism, Modrinth, and more.',
+  title: 'Getting Started - Install Guide & FAQ - Nuclear Tech: New Horizons (NTNH)',
+  description: 'Learn how to install and start playing Nuclear Tech: New Horizons (NTNH / NT:NH). Step-by-step guides for CurseForge, Prism, Modrinth, Technic and more, plus requirements and FAQ.',
   path: '/guide',
-  styles: ['/styles/guide-styles.css']
+  styles: ['/styles/guide-styles.css'],
+  jsonLd: faqLd
 }) -%>
 <body class="bg-grid scanlines">
 
@@ -70,7 +135,7 @@
             </div>
           </a>
 
-          <a href="https://www.curseforge.com/minecraft/modpacks/ntnewhorizons" target="_blank" rel="noopener noreferrer"
+          <a href="https://www.curseforge.com/minecraft/modpacks/nuclear-tech-new-horizons" target="_blank" rel="noopener noreferrer"
              class="community-card"
              style="--card-accent: linear-gradient(90deg, #f16436, #f9a051);">
             <div class="card-icon" style="color:#f16436;border-color:rgba(241,100,54,0.35);background:rgba(241,100,54,0.08);">

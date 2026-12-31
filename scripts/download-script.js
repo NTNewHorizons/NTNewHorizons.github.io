@@ -120,27 +120,49 @@ function applyPrereleaseFilter() {
   });
 }
 
+// Latest release, embedded when the server already rendered the history.
+function embeddedReleases() {
+  const el = document.getElementById('releasesData');
+  if (!el) return null;
+  try {
+    const data = JSON.parse(el.textContent);
+    return Array.isArray(data) && data.length ? data : null;
+  } catch (err) {
+    return null;
+  }
+}
+
 async function loadReleases() {
   const container = document.getElementById('releasesContainer');
   const loading   = document.getElementById('loadingState');
   const error     = document.getElementById('errorState');
 
   try {
-    // Fetch via server-side proxy to avoid GitHub API rate limits
-    const res = await fetch('/api/github/releases');
-    if (!res.ok) throw new Error(`Releases API error ${res.status}`);
-    const releases = newestFirst(await res.json());
+    const preloaded = embeddedReleases();
+    let raw;
+    if (preloaded) {
+      raw = preloaded;
+    } else {
+      // Fetch via server-side proxy to avoid GitHub API rate limits
+      const res = await fetch('/api/github/releases');
+      if (!res.ok) throw new Error(`Releases API error ${res.status}`);
+      raw = await res.json();
+    }
+    const releases = newestFirst(raw);
     const latest = releases.find(r => !r.prerelease);
 
     loading.hidden = true;
     applyLatest(latest);
 
-    if (!releases.length) {
-      container.innerHTML = `<p class="state-center"><i class="fas fa-inbox"></i>No releases found. Check <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>`;
-      return;
-    }
+    if (!preloaded) {
+      if (!releases.length) {
+        container.innerHTML = `<p class="state-center"><i class="fas fa-inbox"></i>No releases found. Check <a href="${RELEASES_PAGE}" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>`;
+        return;
+      }
 
-    releases.forEach(r => container.appendChild(buildRelease(r, r === latest)));
+      container.innerHTML = '';
+      releases.forEach(r => container.appendChild(buildRelease(r, r === latest)));
+    }
     applyPrereleaseFilter();
   } catch (err) {
     console.error(err);

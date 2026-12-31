@@ -21,11 +21,12 @@ npm test                               # just echoes "Error: no test specified" 
 | `routes/api.js` | `/api/*` proxies (ModDex reviews, GitHub releases). |
 | `routes/well-known.js` | `/.well-known/*` JSON metadata. |
 | `lib/agents.js` | Link-header and Markdown-for-Agents middleware. |
-| `lib/site.js` | Shared constants (`SITE_URL`, Discord/GitHub links, OG image). |
-| `views/*.ejs` | Every page uses `partials/head.ejs` (meta/OG/CSS; params `title`, `description`, `path`, `styles`, optional `keywords`/`author`/`fonts`) + `partials/header.ejs` + `partials/footer.ejs` (`scripts` param = page scripts, loaded after `site.js` and `webmcp.js`). |
+| `lib/site.js` | Shared constants (`SITE_URL`, Discord/GitHub links, OG image, `SOCIAL_LINKS` for JSON-LD). |
+| `lib/releases.js` | Server-side HTML for the `/download` version history. Mirrors `buildRelease` in `scripts/download-script.js`, change both. |
+| `views/*.ejs` | Every page uses `partials/head.ejs` (meta/OG/CSS; params `title`, `description`, `path`, `styles`, optional `keywords`/`author`/`fonts`/`noindex`/`jsonLd`; also emits canonical and JSON-LD) + `partials/header.ejs` + `partials/footer.ejs` (`scripts` param = page scripts, loaded after `site.js` and `webmcp.js`). |
 | `styles/` | `shared-styles.css` global (incl. utility classes such as `.text-orange`, `.justify-center`, `.section-compact` at the end); `{page}-styles.css` per page; `blog-styles.css` for `/blog`. |
 | `scripts/` | Browser JS, no bundler. `site.js` = shared (footer year, `.reveal` fade-in, dismissible banners; in-page links scroll natively via CSS `scroll-behavior`/`scroll-margin-top`). Per page: `index-background.js` (background video rotation + `window.whenYouTubeReady` API loader, loaded early in `index.ejs`), `index-script.js`, `guide-script.js`, `download-script.js`, `partners-script.js`, `404-script.js`. Blog: `blog.js` (data-confirm forms), `blog-admin.js` (editor). CLI tools: `add-admin.js`, `add-dns-aid.js`. |
-| `resources/` | Gitignored (but favicon, screenshots, background videos are tracked). Blog uploads go to `resources/blog-uploads/`. `hero-title.png` / `blackhole_poster.jpg` exist only on the server. |
+| `resources/` | Gitignored (but favicons, `og-image.png`, `hero-title.webp`, screenshots, background videos are tracked; new ones need a `!` line in `.gitignore`). Blog uploads go to `resources/blog-uploads/`. `hero-title.png` / `blackhole_poster.jpg` exist only on the server. |
 | `blog-data/` | JSON flat files (+ `migrations.json`, comment backup), whole folder gitignored; never served. |
 
 No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict CSP works. Keep it that way: put behaviour in `scripts/` and styles in `styles/`.
@@ -34,7 +35,10 @@ No page uses inline `<script>`, `on*=` handlers or `<style>` blocks, so a strict
 
 | Path | Handler |
 |---|---|
-| `/`, `/index`, `/about`, `/download`, `/guide`, `/privacy-policy`, `/terms-of-service` | `views/<name>.ejs` (list in `PAGES` in server.js) |
+| `/`, `/about`, `/guide`, `/privacy-policy`, `/terms-of-service` | `views/<name>.ejs` (list in `PAGES` in server.js) |
+| `/download` | `views/download.ejs`, latest release and changelog rendered server-side from the cached GitHub releases. |
+| `/sitemap.xml` | Generated in `server.js` from public pages + published posts. **Add new public pages there.** |
+| `/index`, `www.` host | 301 to `/` and to the apex domain. |
 | `/partners` | `views/partners.ejs`; data in `lib/partners.js` (name, url, optional banner in `resources/partners/`, perk code, review paragraphs). No ratings; order shuffled per request. Restart after editing. |
 | `/blog/*` | `blog/router.js` - thin assembler mounting `blog/routes/*`. **Raw HTML generation, NOT EJS** |
 | `/api/moddex/reviews` | Proxy → ModDex API (paginates all pages, keeps rating ≥ 3.5 with text). Requires `MODDEX_API_KEY`. |
@@ -85,7 +89,7 @@ Other notes:
 
 - **nginx** (`/etc/nginx/sites-enabled/ntnewhorizons`) adds: CSP (default-src 'self'; allows cdn.jsdelivr.net scripts, cdnjs/fonts.googleapis styles, fonts.gstatic, YouTube embeds), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, HSTS (max-age=31536000, no includeSubDomains), `Referrer-Policy: strict-origin-when-cross-origin`. The home page also loads `https://www.youtube.com/iframe_api`; if the CSP doesn't allow it, the YouTube backgrounds fall back to the black-hole video and the trailer plays at default volume.
 - **NODE_ENV=production** in `ecosystem.config.js` + `deploy.sh` (`NODE_ENV=production pm2 restart ... --update-env`) — flips session cookie to `secure`, disables Express dev stack traces.
-- Static files are an **allowlist** in `server.js`: the `styles/`, `scripts/`, `resources/` folders plus `PUBLIC_ROOT_FILES` (robots.txt, sitemap.xml, splash.txt, servers.json, auth.md, AGENTS.md, README.md and the two easter eggs). Nothing else in the project root is served. **A new public root file must be added to `PUBLIC_ROOT_FILES`.**
+- Static files are an **allowlist** in `server.js`: the `styles/`, `scripts/`, `resources/` folders plus `PUBLIC_ROOT_FILES` (robots.txt, splash.txt, servers.json, auth.md, AGENTS.md, README.md and the two easter eggs). Nothing else in the project root is served. **A new public root file must be added to `PUBLIC_ROOT_FILES`.**
 - Blog uploads: **SVG is rejected** (stored-XSS vector), and file content is validated against magic bytes (`isRealImage` in `blog/uploads.js`).
 - Login compares against a real dummy bcrypt hash when the email is unknown (equal timing).
 - **CSRF**: `lusca.csrf()` mounted on `/blog` only (session-stored secret; main pages set no cookie). Every blog POST form includes `${csrfField(req)}` (or uses `confirmForm`, which does); admin image uploads send the token in the `x-csrf-token` header (multipart is parsed after the check). New POST forms **must** include `csrfField`.
@@ -105,6 +109,7 @@ Other notes:
 - **Joke cookie banner on non-blog pages** - Accept opens the Wikipedia Cookie page, Decline the Wikipedia Diabetes page. Close/X dismisses it for good (localStorage). The site uses no tracking cookies (only a strictly necessary session cookie on the blog).
 - `views/about.ejs` passes a base64-encoded message as the `author` meta.
 - `gooners.webm` and `guess_what.jpg` in the root are easter eggs reached by direct URL - not dead files.
+- The guide FAQ exists twice in `views/guide.ejs`: visible HTML and `faqLd` (JSON-LD). Change both.
 - `README.md` is intentionally crude - not a documentation gap.
 - `add-admin.js` password is visible during input, and it reads the terminal interactively (piped input loses lines).
 - Express session cookie: `secure: true` (when `NODE_ENV=production`), `httpOnly: true`, `sameSite: 'lax'`, 1-day expiry.

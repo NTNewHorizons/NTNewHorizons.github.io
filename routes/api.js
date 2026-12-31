@@ -15,7 +15,10 @@ const router = express.Router();
 const USER_AGENT = 'NTNewHorizons-website/1.0';
 
 async function fetchJson(url, headers) {
-  const res = await fetch(url, { headers: { Accept: 'application/json', ...headers } });
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json', ...headers },
+    signal: AbortSignal.timeout(8000),
+  });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`${new URL(url).host} ${res.status}: ${text.slice(0, 200)}`);
@@ -57,11 +60,11 @@ router.get('/moddex/reviews', async (req, res) => {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-function githubReleasesProxy(repo) {
+function releasesClient(repo) {
   let cache = { data: null, fetchedAt: 0 };
 
-  return async (req, res) => {
-    if (cache.data && Date.now() - cache.fetchedAt < CACHE_TTL_MS) return res.json(cache.data);
+  async function load() {
+    if (cache.data && Date.now() - cache.fetchedAt < CACHE_TTL_MS) return cache.data;
 
     const headers = { 'User-Agent': `${USER_AGENT} (release-proxy)` };
     const token = process.env.GITHUB_API_KEY || process.env.GITHUB_TOKEN;
@@ -70,16 +73,33 @@ function githubReleasesProxy(repo) {
     try {
       const data = await fetchJson(`https://api.github.com/repos/${repo}/releases?per_page=100`, headers);
       cache = { data, fetchedAt: Date.now() };
-      res.json(data);
+      return data;
+    } catch (err) {
+      if (cache.data) {
+        console.error(`GitHub releases refresh failed (${repo}), using cache:`, err.message);
+        return cache.data;
+      }
+      throw err;
+    }
+  }
+
+  async function handler(req, res) {
+    try {
+      res.json(await load());
     } catch (err) {
       console.error(`GitHub releases proxy error (${repo}):`, err.message);
-      if (cache.data) return res.json(cache.data);
       res.status(502).json({ error: 'Failed to fetch releases' });
     }
-  };
+  }
+
+  return { load, handler };
 }
 
-router.get('/github/releases',        githubReleasesProxy('NTNewHorizons/NTNH'));
-router.get('/github/server-releases', githubReleasesProxy('NTNewHorizons/NTNH-Server'));
+const packReleases = releasesClient('NTNewHorizons/NTNH');
+const serverReleases = releasesClient('NTNewHorizons/NTNH-Server');
+
+router.get('/github/releases',        packReleases.handler);
+router.get('/github/server-releases', serverReleases.handler);
 
 module.exports = router;
+module.exports.loadReleases = packReleases.load;

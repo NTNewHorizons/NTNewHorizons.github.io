@@ -10,32 +10,66 @@
 const { escapeHtml, getCurrentUser, csrfField } = require('./helpers');
 const { SITE_URL, SITE_NAME, OG_IMAGE } = require('../lib/site');
 
-const DEFAULT_DESCRIPTION = 'The official NT:NH blog - news, updates, and community spotlights.';
+const DEFAULT_DESCRIPTION = 'Official Nuclear Tech: New Horizons (NTNH / NT:NH) dev blog - updates, changelogs, sneak peeks, and devlogs.';
 
 // Full HTML document. `opts.og` overrides OpenGraph title/description;
 // `opts.scripts` adds page-specific script URLs after /scripts/blog.js.
-function page(title, body, { og = {}, scripts = [] } = {}) {
+// `opts.canonical`, `opts.noindex`, `opts.jsonLd` drive SEO tags.
+function page(title, body, {
+  og = {}, scripts = [], noindex = false, canonical = null, jsonLd = null,
+} = {}) {
   const ogTitle       = escapeHtml(og.title ?? title);
   const ogDescription = escapeHtml(og.description ?? DEFAULT_DESCRIPTION);
+  const pageUrl       = canonical || `${SITE_URL}/blog`;
+  const headSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      alternateName: ['NTNH', 'NT:NH'],
+      url: `${SITE_URL}/`,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      alternateName: ['NTNH', 'NT:NH'],
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/resources/favicon-192.png`,
+    },
+  ];
+  if (jsonLd) (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).forEach(item => headSchema.push(item));
   const scriptTags = ['/scripts/blog.js', ...scripts]
     .map(src => `<script src="${src}" defer></script>`).join('\n');
+  const robotsTag = noindex ? '\n<meta name="robots" content="noindex, nofollow">' : '';
+  const canonicalTag = !noindex && canonical ? `\n<link rel="canonical" href="${escapeHtml(canonical)}">` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(title)}</title>
-<link rel="icon" type="image/x-icon" href="/resources/favicon.ico">
+<meta name="description" content="${ogDescription}">${robotsTag}${canonicalTag}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/resources/favicon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/resources/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/resources/apple-touch-icon.png">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${ogTitle}">
 <meta property="og:description" content="${ogDescription}">
 <meta property="og:image" content="${OG_IMAGE}">
-<meta property="og:url" content="${SITE_URL}/blog">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="${escapeHtml(pageUrl)}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${ogTitle}">
 <meta name="twitter:description" content="${ogDescription}">
 <meta name="twitter:image" content="${OG_IMAGE}">
+<script type="application/ld+json">${JSON.stringify(headSchema).replace(/</g, '\\u003c')}</script>
 <link rel="stylesheet" href="/styles/blog-styles.css">
 ${scriptTags}
 </head>
@@ -90,7 +124,7 @@ ${topNav(req)}
 <div class="auth-wrap">
   <h2>${escapeHtml(title)}</h2>
   ${inner}
-</div>`);
+</div>`, { noindex: true });
 }
 
 function notFoundPage(req, message = 'This page doesn&apos;t exist.') {
@@ -101,7 +135,7 @@ ${topNav(req)}
   <p>${message}</p>
   <br>
   <a href="/blog" class="return">&lt; Back to blog</a>
-</div>`);
+</div>`, { noindex: true });
 }
 
 // ── Small HTML fragments ─────────────────────────────────────────────────────

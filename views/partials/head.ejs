@@ -1,12 +1,40 @@
 <%#
   Document head shared by every main page.
   Params: title, description, path (for og:url, e.g. '/guide'), styles (page CSS files),
-  optional: keywords, author, fonts (extra Google Fonts stylesheet URL).
-  SITE_URL, SITE_NAME and OG_IMAGE come from app.locals (lib/site.js).
+  optional: keywords, author, fonts (extra Google Fonts stylesheet URL), noindex,
+  canonical, jsonLd (object or array of schema.org objects).
+  SITE_URL, SITE_NAME, OG_IMAGE and SOCIAL_LINKS come from app.locals (lib/site.js).
 -%>
 <%
   const pageUrl  = SITE_URL + (typeof path !== 'undefined' ? path : '');
   const pageCss  = typeof styles !== 'undefined' ? styles : [];
+  const noindexPage = typeof noindex !== 'undefined' && noindex;
+  const canonicalUrl = typeof canonical !== 'undefined' ? canonical : (noindexPage ? '' : pageUrl);
+  const schema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      '@id': SITE_URL + '/#website',
+      name: SITE_NAME,
+      alternateName: ['NTNH', 'NT:NH'],
+      url: SITE_URL + '/',
+      publisher: { '@id': SITE_URL + '/#organization' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': SITE_URL + '/#organization',
+      name: SITE_NAME,
+      alternateName: ['NTNH', 'NT:NH'],
+      url: SITE_URL + '/',
+      logo: SITE_URL + '/resources/favicon-192.png',
+      image: OG_IMAGE,
+      sameAs: SOCIAL_LINKS,
+    },
+  ];
+  if (typeof jsonLd !== 'undefined' && jsonLd) {
+    (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).forEach(item => schema.push(item));
+  }
 -%>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,13 +43,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %></title>
   <meta name="description" content="<%= description %>">
+<% if (noindexPage) { -%>
+  <meta name="robots" content="noindex, nofollow">
+<% } -%>
+<% if (canonicalUrl) { -%>
+  <link rel="canonical" href="<%= canonicalUrl %>">
+<% } -%>
 <% if (typeof keywords !== 'undefined') { -%>
   <meta name="keywords" content="<%= keywords %>">
 <% } -%>
 <% if (typeof author !== 'undefined') { -%>
   <meta name="author" content="<%= author %>">
 <% } -%>
-  <link rel="icon" type="image/x-icon" href="/resources/favicon.ico">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="96x96" href="/resources/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/resources/favicon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/resources/apple-touch-icon.png">
 
   <!-- Open Graph / Social embed -->
   <meta property="og:site_name" content="<%= SITE_NAME %>">
@@ -29,11 +66,15 @@
   <meta property="og:title" content="<%= title %>">
   <meta property="og:description" content="<%= description %>">
   <meta property="og:image" content="<%= OG_IMAGE %>">
-  <meta property="og:url" content="<%= pageUrl %>">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="<%= canonicalUrl || pageUrl %>">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= description %>">
   <meta name="twitter:image" content="<%= OG_IMAGE %>">
+
+  <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
 <% if (typeof fonts !== 'undefined') { -%>

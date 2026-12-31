@@ -106,7 +106,7 @@ ${topNav(req)}
 
   <br>
   <a href="/blog" class="return">&lt; Back to blog</a>
-</div>`));
+</div>`, { noindex: true }));
 });
 
 // ── Change nickname ───────────────────────────────────────────────────────────
